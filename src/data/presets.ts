@@ -9,6 +9,7 @@ import {
 } from '../engine/theory';
 
 export type AppView = 'practice' | 'learn' | 'test' | 'tuner' | 'metronome';
+export type PracticeMode = 'free' | 'routine';
 export type QuizType = 'mixed' | 'fret-to-note' | 'note-to-fret';
 export type TuningPresetId = 'standard' | 'dropd' | 'halfdown' | 'openg';
 export type TimeSignatureId = '4/4' | '3/4' | '6/8' | '2/4';
@@ -67,7 +68,7 @@ export const APP_TABS: readonly AppTabItem[] = [
     id: 'practice',
     label: 'Practice',
     dotClass: 'bg-coral shadow-[0_0_8px_var(--color-coral)]',
-    brandTag: 'Practice Routines',
+    brandTag: 'Practice',
   },
   {
     id: 'learn',
@@ -114,6 +115,14 @@ export const RECALL_DELAY_PRESETS: readonly DurationPreset[] = [
   { shortLabel: '1.5s', ms: 1500, readout: '1.5s' },
   { shortLabel: '2.5s', ms: 2500, readout: '2.5s' },
   { shortLabel: '4s', ms: 4000, readout: '4.0s' },
+];
+
+export const PRACTICE_MODE_OPTIONS: readonly {
+  readonly value: PracticeMode;
+  readonly label: string;
+}[] = [
+  { value: 'free', label: 'Free Practice' },
+  { value: 'routine', label: 'Routines' },
 ];
 
 export const NOTE_FILTER_OPTIONS: readonly {
@@ -306,8 +315,8 @@ export interface QuickGuideItem {
 
 export const QUICK_GUIDE_ITEMS: readonly QuickGuideItem[] = [
   {
-    title: 'Practice Routines',
-    body: 'Open Practice to run multi-tempo scale and warmup routines (like Morning Warmup at 110 → 176 → 220 BPM) with beat-synced fretboard notes and optional Peek Notes.',
+    title: 'Practice Mode',
+    body: 'Open Practice for Free Practice (pick any scale or finger warmup, key, direction, tempo, and loop to start immediately) or switch to Routines to run multi-step, multi-tempo saved routines like Morning Warmup with beat-synced fretboard notes and optional Peek Notes.',
   },
   {
     title: 'Select Strings',

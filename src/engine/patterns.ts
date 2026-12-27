@@ -41,6 +41,22 @@ export interface PracticeRoutine {
   readonly isBuiltIn?: boolean;
 }
 
+export interface FreePracticeConfig {
+  readonly category: PatternCategory;
+  readonly rootPc: number;
+  readonly fingerPattern: readonly number[];
+  readonly startFret: number;
+  readonly direction: PatternDirection;
+}
+
+export const DEFAULT_FREE_PRACTICE_CONFIG: FreePracticeConfig = {
+  category: 'minor-pentatonic',
+  rootPc: 9,
+  fingerPattern: [1, 4, 2, 3],
+  startFret: 1,
+  direction: 'asc-desc',
+};
+
 export interface PatternNote extends FretNote {
   readonly isRoot: boolean;
   readonly label: string;
@@ -561,6 +577,142 @@ function isValidCategory(value: unknown): value is PatternCategory {
 
 function isValidDirection(value: unknown): value is PatternDirection {
   return value === 'asc' || value === 'desc' || value === 'asc-desc';
+}
+
+export function compileFreePracticeSegment(
+  config: FreePracticeConfig,
+  fallbackAccidentalStyle: AccidentalStyle = 'sharp',
+): RoutineSegment {
+  const safe = sanitizeFreePracticeConfig(config);
+
+  if (safe.category === 'spider') {
+    const fingerPattern = normalizeFingerPattern(safe.fingerPattern);
+    const startFret = clampStartFret(safe.startFret);
+    const sequence = buildSpiderNotes(
+      fingerPattern,
+      startFret,
+      safe.direction,
+      fallbackAccidentalStyle,
+    );
+    const patternPositions = deduplicatePositions(sequence);
+    const frets = patternPositions.map((p) => p.fret);
+    const minFret = frets.length > 0 ? Math.min(...frets) : startFret;
+    const maxFret = frets.length > 0 ? Math.max(...frets) : startFret + 3;
+
+    return {
+      segmentIndex: 0,
+      stepId: 'free-practice',
+      stepIndex: 0,
+      stepTitle: generateDefaultStepTitle('spider', [], fingerPattern),
+      category: 'spider',
+      keyLabel: getKeyLabel('spider', null, fallbackAccidentalStyle, fingerPattern),
+      keyIndex: 0,
+      keyCount: 1,
+      rootPc: null,
+      accidentalStyle: fallbackAccidentalStyle,
+      sequence,
+      patternPositions,
+      minFret,
+      maxFret,
+    };
+  }
+
+  const rootPc = normalizePc(safe.rootPc);
+  const acc = getScaleAccidentalStyle(safe.category, rootPc, fallbackAccidentalStyle);
+  const sequence = buildScaleNotes(safe.category, rootPc, safe.direction, acc);
+  const patternPositions = deduplicatePositions(sequence);
+  const frets = patternPositions.map((p) => p.fret);
+  const minFret = frets.length > 0 ? Math.min(...frets) : 0;
+  const maxFret = frets.length > 0 ? Math.max(...frets) : 12;
+
+  return {
+    segmentIndex: 0,
+    stepId: 'free-practice',
+    stepIndex: 0,
+    stepTitle: generateDefaultStepTitle(safe.category, [rootPc]),
+    category: safe.category,
+    keyLabel: getKeyLabel(safe.category, rootPc, acc),
+    keyIndex: 0,
+    keyCount: 1,
+    rootPc,
+    accidentalStyle: acc,
+    sequence,
+    patternPositions,
+    minFret,
+    maxFret,
+  };
+}
+
+export function createRoutineDraftFromFreePractice(
+  config: FreePracticeConfig,
+  bpm: number,
+): PracticeRoutine {
+  const safe = sanitizeFreePracticeConfig(config);
+  const isSpider = safe.category === 'spider';
+  const fingerPattern = normalizeFingerPattern(safe.fingerPattern);
+  const normalizedRoot = normalizePc(safe.rootPc);
+  const acc = getScaleAccidentalStyle(safe.category, normalizedRoot);
+
+  const name = isSpider
+    ? `Spider Warmup (${fingerPattern.join('-')})`
+    : getKeyLabel(safe.category, normalizedRoot, acc);
+
+  const step: RoutineStep = {
+    id: createRoutineId('step'),
+    title: generateDefaultStepTitle(
+      safe.category,
+      isSpider ? [] : [normalizedRoot],
+      isSpider ? fingerPattern : undefined,
+    ),
+    category: safe.category,
+    roots: isSpider ? [] : [normalizedRoot],
+    ...(isSpider ? { fingerPattern, startFret: safe.startFret } : {}),
+    direction: safe.direction,
+    repeats: 1,
+  };
+
+  return {
+    id: 'free-practice-draft',
+    name,
+    tempoLevels: [clampBpmValue(bpm)],
+    steps: [step],
+  };
+}
+
+export function sanitizeFreePracticeConfig(raw: unknown): FreePracticeConfig {
+  if (!raw || typeof raw !== 'object') {
+    return {
+      ...DEFAULT_FREE_PRACTICE_CONFIG,
+      fingerPattern: [...DEFAULT_FREE_PRACTICE_CONFIG.fingerPattern],
+    };
+  }
+  const obj = raw as Record<string, unknown>;
+  const category = isValidCategory(obj.category)
+    ? obj.category
+    : DEFAULT_FREE_PRACTICE_CONFIG.category;
+  const rootPc =
+    typeof obj.rootPc === 'number' && Number.isFinite(obj.rootPc)
+      ? normalizePc(obj.rootPc)
+      : DEFAULT_FREE_PRACTICE_CONFIG.rootPc;
+  const fingerPattern = normalizeFingerPattern(
+    Array.isArray(obj.fingerPattern) ? obj.fingerPattern.map((n) => Number(n)) : undefined,
+  );
+  const startFret = clampStartFret(
+    typeof obj.startFret === 'number' ? obj.startFret : DEFAULT_FREE_PRACTICE_CONFIG.startFret,
+  );
+  const direction: PatternDirection = isValidDirection(obj.direction)
+    ? obj.direction
+    : category === 'spider'
+      ? 'asc'
+      : DEFAULT_FREE_PRACTICE_CONFIG.direction;
+
+  return {
+    category,
+    rootPc,
+    fingerPattern,
+    startFret,
+    direction,
+  };
 }
 
 export function sanitizeRoutine(raw: unknown): PracticeRoutine | null {

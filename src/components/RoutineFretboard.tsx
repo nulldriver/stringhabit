@@ -12,6 +12,7 @@ import {
 import type { RoutinePhase } from '../hooks/usePracticeRoutine';
 
 export interface RoutineFretboardProps {
+  readonly ariaLabel?: string;
   readonly segment: RoutineSegment | null;
   readonly phase: RoutinePhase;
   readonly activeNote: PatternNote | null;
@@ -37,6 +38,7 @@ function buildGridTemplate(maxFret: number): string {
 }
 
 export const RoutineFretboard: React.FC<RoutineFretboardProps> = ({
+  ariaLabel = 'Practice Routine Fretboard',
   segment,
   phase,
   activeNote,
@@ -79,20 +81,6 @@ export const RoutineFretboard: React.FC<RoutineFretboardProps> = ({
     phase === 'playing' && activeNote ? `${activeNote.stringNumber}:${activeNote.fret}` : null;
   const inspectedKey =
     !isRunning && inspectedNote ? `${inspectedNote.stringNumber}:${inspectedNote.fret}` : null;
-
-  const badgeLabel = useMemo(() => {
-    if (!segment) return 'No pattern selected';
-    if (segment.keyCount > 1) {
-      return `${segment.stepTitle} · ${segment.keyLabel} (${segment.keyIndex + 1}/${segment.keyCount})`;
-    }
-    return segment.keyLabel;
-  }, [segment]);
-
-  const fretSpanLabel = segment
-    ? segment.minFret === segment.maxFret
-      ? `Fret ${segment.minFret}`
-      : `Frets ${segment.minFret}–${segment.maxFret}`
-    : null;
 
   const renderCell = (stringNumber: number, fret: number, isOpen: boolean) => {
     const note = getNoteAt(stringNumber, fret);
@@ -170,53 +158,16 @@ export const RoutineFretboard: React.FC<RoutineFretboardProps> = ({
 
   return (
     <section
-      className="bg-surface dark:bg-surface flex flex-col gap-3.5 rounded-lg border border-white/8 px-5 pt-4.5 pb-5 shadow-[0_12px_36px_rgba(0,0,0,0.28)] dark:border-white/8"
-      aria-label="Practice Routine Fretboard"
+      className="bg-surface dark:bg-surface flex flex-col gap-2.5 rounded-lg border border-white/8 px-5 pt-3.5 pb-4 shadow-[0_12px_36px_rgba(0,0,0,0.28)] dark:border-white/8"
+      aria-label={ariaLabel}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="border-emerald/40 bg-emerald/14 text-emerald dark:border-emerald/40 dark:bg-emerald/14 dark:text-emerald inline-flex items-center gap-1.5 rounded-full border px-[11px] py-1 text-[0.78rem] font-semibold">
-            {badgeLabel}
+      {segment?.notes && (
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-ink-secondary dark:text-ink-secondary text-[0.8rem]">
+            {segment.notes}
           </span>
-          {fretSpanLabel && (
-            <span className="border-amber/36 bg-amber/12 text-amber-bright dark:border-amber/36 dark:bg-amber/12 dark:text-amber-bright inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[0.73rem] font-semibold">
-              {fretSpanLabel}
-            </span>
-          )}
-          {segment?.notes && (
-            <span className="text-ink-secondary dark:text-ink-secondary text-[0.8rem]">
-              {segment.notes}
-            </span>
-          )}
         </div>
-
-        <button
-          type="button"
-          aria-pressed={peekNotes}
-          onClick={onTogglePeek}
-          title="Show note names for all positions in the current pattern"
-          className={`inline-flex items-center gap-1.5 rounded-sm border px-[11px] py-[5px] text-[0.78rem] font-semibold transition-all ${
-            peekNotes
-              ? 'border-cyan/50 bg-cyan/13 text-ink-primary dark:border-cyan/50 dark:bg-cyan/13 dark:text-ink-primary'
-              : 'bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary border-white/8 hover:border-white/16 dark:border-white/8'
-          }`}
-        >
-          <svg
-            viewBox="0 0 20 20"
-            fill="none"
-            className="h-[15px] w-[15px] shrink-0"
-            aria-hidden="true"
-          >
-            <path
-              d="M2.2 10C3.8 6.3 6.7 4.5 10 4.5C13.3 4.5 16.2 6.3 17.8 10C16.2 13.7 13.3 15.5 10 15.5C6.7 15.5 3.8 13.7 2.2 10Z"
-              stroke="currentColor"
-              strokeWidth="1.6"
-            />
-            <circle cx="10" cy="10" r="2.6" stroke="currentColor" strokeWidth="1.6" />
-          </svg>
-          <span>{peekNotes ? 'Peeking Notes' : 'Peek Notes'}</span>
-        </button>
-      </div>
+      )}
 
       <div className="w-full overflow-x-auto">
         <div className="flex min-w-[780px] flex-col gap-2 select-none">
@@ -324,6 +275,32 @@ export const RoutineFretboard: React.FC<RoutineFretboardProps> = ({
       </div>
 
       <div className="text-ink-muted dark:text-ink-muted flex flex-wrap items-center justify-between gap-2 text-[0.74rem]">
+        <button
+          type="button"
+          aria-pressed={peekNotes}
+          onClick={onTogglePeek}
+          title="Show note names for all positions in the current pattern"
+          className={`inline-flex items-center gap-1.5 rounded-sm border px-[11px] py-[5px] text-[0.78rem] font-semibold transition-all ${
+            peekNotes
+              ? 'border-cyan/50 bg-cyan/13 text-ink-primary dark:border-cyan/50 dark:bg-cyan/13 dark:text-ink-primary'
+              : 'bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary border-white/8 hover:border-white/16 dark:border-white/8'
+          }`}
+        >
+          <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            className="h-[15px] w-[15px] shrink-0"
+            aria-hidden="true"
+          >
+            <path
+              d="M2.2 10C3.8 6.3 6.7 4.5 10 4.5C13.3 4.5 16.2 6.3 17.8 10C16.2 13.7 13.3 15.5 10 15.5C6.7 15.5 3.8 13.7 2.2 10Z"
+              stroke="currentColor"
+              strokeWidth="1.6"
+            />
+            <circle cx="10" cy="10" r="2.6" stroke="currentColor" strokeWidth="1.6" />
+          </svg>
+          <span>{peekNotes ? 'Peeking Notes' : 'Peek Notes'}</span>
+        </button>
         <div className="flex flex-wrap items-center gap-3.5">
           <span className="inline-flex items-center gap-1.5">
             <span className="bg-amber inline-block h-2.5 w-2.5 rounded-full shadow-[0_0_6px_rgba(245,158,11,0.5)]" />
@@ -338,11 +315,6 @@ export const RoutineFretboard: React.FC<RoutineFretboardProps> = ({
             Start position
           </span>
         </div>
-        <span>
-          {isRunning
-            ? 'Notes highlight in beat with the metronome.'
-            : 'Click any fret to hear its pitch, or toggle Peek Notes to see all note names.'}
-        </span>
       </div>
     </section>
   );

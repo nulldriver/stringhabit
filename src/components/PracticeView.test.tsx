@@ -1,0 +1,260 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  DEFAULT_FREE_PRACTICE_CONFIG,
+  DEFAULT_MORNING_ROUTINE,
+  compileFreePracticeSegment,
+  compileRoutineSegments,
+} from '../engine/patterns';
+import { PracticeView, type PracticeViewProps } from './PracticeView';
+
+function renderPracticeView(overrides: Partial<PracticeViewProps> = {}) {
+  const freePracticeConfig = overrides.freePracticeConfig ?? DEFAULT_FREE_PRACTICE_CONFIG;
+  const props: PracticeViewProps = {
+    practiceMode: 'free',
+    bpm: 120,
+    timeSignature: '4/4',
+    subdivision: 1,
+    accentBeat1: true,
+    countInEnabled: true,
+    guideToneEnabled: false,
+    accidentalStyle: 'sharp',
+    fretboardWood: 'rosewood',
+    isRunning: false,
+    activeBeatIndex: -1,
+    freePracticeConfig,
+    freePracticeSegment: compileFreePracticeSegment(freePracticeConfig),
+    freePracticeState: {
+      phase: 'idle',
+      noteIndex: -1,
+      loopCount: 1,
+      countInBeat: 0,
+      countInRemainingSteps: 0,
+      activeNote: null,
+      inspectedNote: null,
+      pluckedStringNumber: null,
+      pluckSeq: 0,
+    },
+    freePracticeLoop: true,
+    routines: [DEFAULT_MORNING_ROUTINE],
+    activeRoutine: DEFAULT_MORNING_ROUTINE,
+    routineSegments: compileRoutineSegments(DEFAULT_MORNING_ROUTINE),
+    currentRoutineSegment: compileRoutineSegments(DEFAULT_MORNING_ROUTINE)[0],
+    routineState: {
+      phase: 'idle',
+      tempoRoundIndex: 0,
+      segmentIndex: 0,
+      noteIndex: -1,
+      countInBeat: 0,
+      countInRemainingSteps: 0,
+      activeNote: null,
+      inspectedNote: null,
+      pluckedStringNumber: null,
+      pluckSeq: 0,
+    },
+    routinePeekNotes: false,
+    onChangePracticeMode: vi.fn(),
+    onChangeFreePracticeConfig: vi.fn(),
+    onToggleFreePracticeLoop: vi.fn(),
+    onToggleFreePracticeRun: vi.fn(),
+    onRestartFreePractice: vi.fn(),
+    onInspectFreePracticeFret: vi.fn(),
+    onStopFreePractice: vi.fn(),
+    onSetBpm: vi.fn(),
+    onStepBpm: vi.fn(),
+    onTapTempo: vi.fn(),
+    onChangeTimeSig: vi.fn(),
+    onChangeSubdivision: vi.fn(),
+    onToggleAccentBeat1: vi.fn(),
+    onToggleCountIn: vi.fn(),
+    onToggleGuideTone: vi.fn(),
+    onToggleRoutinePeek: vi.fn(),
+    onSelectRoutine: vi.fn(),
+    onCreateRoutine: vi.fn(),
+    onUpdateRoutine: vi.fn(),
+    onDuplicateRoutine: vi.fn(),
+    onDeleteRoutine: vi.fn(),
+    onRestoreDefaultRoutine: vi.fn(),
+    onToggleRoutineRun: vi.fn(),
+    onRestartRoutine: vi.fn(),
+    onPrevRoutineSegment: vi.fn(),
+    onNextRoutineSegment: vi.fn(),
+    onSelectRoutineSegment: vi.fn(),
+    onSelectRoutineTempoRound: vi.fn(),
+    onInspectRoutineFret: vi.fn(),
+    onRoutineEditorOpenChange: vi.fn(),
+    ...overrides,
+  };
+  return { ...render(<PracticeView {...props} />), props };
+}
+
+describe('PracticeView', () => {
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+      this.open = false;
+    };
+  });
+
+  it('switches between Free Practice and Routines via the toolbar Mode control', () => {
+    const onChangePracticeMode = vi.fn();
+    const { rerender, props } = renderPracticeView({
+      practiceMode: 'free',
+      onChangePracticeMode,
+    });
+
+    const modeGroup = screen.getByRole('group', { name: 'Practice Mode' });
+    expect(
+      within(modeGroup).getByRole('button', { name: 'Free Practice' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(screen.getByLabelText('Free Practice Player')).toBeTruthy();
+    const freeFretboard = screen.getByLabelText('Free Practice Fretboard');
+    const toolbar = screen.getByLabelText('Practice Controls');
+    const freeControls = screen.getByLabelText('Free Practice Playback Controls');
+    expect(
+      freeFretboard.compareDocumentPosition(toolbar) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      toolbar.compareDocumentPosition(freeControls) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.click(within(modeGroup).getByRole('button', { name: 'Routines' }));
+    expect(onChangePracticeMode).toHaveBeenCalledWith('routine');
+
+    rerender(<PracticeView {...props} practiceMode="routine" />);
+    expect(screen.getByLabelText('Practice Routine Player')).toBeTruthy();
+    expect(screen.getByLabelText('Select Routine')).toBeTruthy();
+
+    const fretboard = screen.getByLabelText('Practice Routine Fretboard');
+    const routineToolbar = screen.getByLabelText('Practice Controls');
+    const controls = screen.getByLabelText('Routine Playback Controls');
+    expect(
+      fretboard.compareDocumentPosition(routineToolbar) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      routineToolbar.compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('updates pattern type (with smart spider direction default) and direction from the top toolbar', () => {
+    const onChangeFreePracticeConfig = vi.fn();
+    renderPracticeView({ onChangeFreePracticeConfig });
+
+    fireEvent.change(screen.getByLabelText('Pattern Type'), { target: { value: 'spider' } });
+    expect(onChangeFreePracticeConfig).toHaveBeenLastCalledWith({
+      ...DEFAULT_FREE_PRACTICE_CONFIG,
+      category: 'spider',
+      direction: 'asc',
+    });
+
+    const dirGroup = screen.getByRole('group', { name: 'Pattern Direction' });
+    fireEvent.click(within(dirGroup).getByRole('button', { name: 'Descend' }));
+    expect(onChangeFreePracticeConfig).toHaveBeenLastCalledWith({
+      ...DEFAULT_FREE_PRACTICE_CONFIG,
+      direction: 'desc',
+    });
+  });
+
+  it('opens the Practice Options popover, updates settings, and closes on Escape', () => {
+    const onChangeTimeSig = vi.fn();
+    const onChangeSubdivision = vi.fn();
+    const onToggleAccentBeat1 = vi.fn();
+    const onToggleCountIn = vi.fn();
+    const onToggleGuideTone = vi.fn();
+
+    renderPracticeView({
+      onChangeTimeSig,
+      onChangeSubdivision,
+      onToggleAccentBeat1,
+      onToggleCountIn,
+      onToggleGuideTone,
+    });
+
+    const trigger = screen.getByRole('button', { name: 'Practice Options' });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('dialog', { name: 'Practice Options' })).toBeNull();
+
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+    const popover = screen.getByRole('dialog', { name: 'Practice Options' });
+    fireEvent.click(within(popover).getByRole('button', { name: '3/4' }));
+    expect(onChangeTimeSig).toHaveBeenCalledWith('3/4');
+
+    fireEvent.click(within(popover).getByRole('button', { name: 'Triplet' }));
+    expect(onChangeSubdivision).toHaveBeenCalledWith(3);
+
+    fireEvent.click(within(popover).getByRole('button', { name: 'Accent Beat 1' }));
+    expect(onToggleAccentBeat1).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(within(popover).getByRole('button', { name: 'Count-in (1 Bar)' }));
+    expect(onToggleCountIn).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(within(popover).getByRole('button', { name: 'Guide Tone' }));
+    expect(onToggleGuideTone).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Practice Options' })).toBeNull();
+  });
+
+  it('opens routine selector and actions in Routines mode toolbar', () => {
+    const onDuplicateRoutine = vi.fn();
+    const onDeleteRoutine = vi.fn();
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    renderPracticeView({
+      practiceMode: 'routine',
+      onDuplicateRoutine,
+      onDeleteRoutine,
+    });
+
+    expect(screen.getByLabelText('Select Routine')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(onDuplicateRoutine).toHaveBeenCalledWith(DEFAULT_MORNING_ROUTINE.id);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(onDeleteRoutine).toHaveBeenCalledWith(DEFAULT_MORNING_ROUTINE.id);
+
+    confirmSpy.mockRestore();
+  });
+
+  it('opens the Create Practice Routine modal pre-populated from Free Practice and creates it', () => {
+    const onStopFreePractice = vi.fn();
+    const onCreateRoutine = vi.fn();
+    const onUpdateRoutine = vi.fn();
+    const onChangePracticeMode = vi.fn();
+
+    renderPracticeView({
+      practiceMode: 'free',
+      bpm: 132,
+      freePracticeConfig: {
+        category: 'major-3nps',
+        rootPc: 0,
+        fingerPattern: [1, 4, 2, 3],
+        startFret: 1,
+        direction: 'asc-desc',
+      },
+      onStopFreePractice,
+      onCreateRoutine,
+      onUpdateRoutine,
+      onChangePracticeMode,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save as Routine…' }));
+    expect(onStopFreePractice).toHaveBeenCalledTimes(1);
+
+    expect(screen.getByRole('heading', { name: 'New Practice Routine' })).toBeTruthy();
+    const nameInput = screen.getByPlaceholderText('e.g. Morning Warmup') as HTMLInputElement;
+    expect(nameInput.value).toBe('C Major (Ionian) 3NPS');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Routine' }));
+    expect(onUpdateRoutine).not.toHaveBeenCalled();
+    expect(onCreateRoutine).toHaveBeenCalledTimes(1);
+    expect(onCreateRoutine.mock.calls[0][0].name).toBe('C Major (Ionian) 3NPS');
+    expect(onCreateRoutine.mock.calls[0][0].tempoLevels).toEqual([132]);
+    expect(onChangePracticeMode).toHaveBeenCalledWith('routine');
+  });
+});

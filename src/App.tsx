@@ -9,8 +9,9 @@ import { SettingsModal } from './components/SettingsModal';
 import { TestDeck } from './components/TestDeck';
 import { TopBar } from './components/TopBar';
 import { TunerView } from './components/TunerView';
-import type { AppView } from './data/presets';
+import type { AppView, PracticeMode } from './data/presets';
 import type { FretNote } from './engine/theory';
+import { useFreePractice } from './hooks/useFreePractice';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useLearnDrill } from './hooks/useLearnDrill';
 import { useMetronome, type MetronomeTick } from './hooks/useMetronome';
@@ -54,8 +55,11 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
   const needleRef = useRef<HTMLDivElement | null>(null);
   const levelFillRef = useRef<HTMLDivElement | null>(null);
   const routineTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
+  const freePracticeTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
+  const practiceModeRef = useRef<PracticeMode>(prefs.practiceMode);
   const activeViewRef = useRef<AppView>(activeView);
   activeViewRef.current = activeView;
+  practiceModeRef.current = prefs.practiceMode;
 
   const routineLibrary = useRoutineLibrary();
 
@@ -91,7 +95,11 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
 
   const handleMetronomeVisualTick = useCallback((tick: MetronomeTick) => {
     if (activeViewRef.current === 'practice') {
-      routineTickRef.current?.(tick);
+      if (practiceModeRef.current === 'free') {
+        freePracticeTickRef.current?.(tick);
+      } else {
+        routineTickRef.current?.(tick);
+      }
     }
   }, []);
 
@@ -118,7 +126,51 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     onSetBpm: metronome.setBpm,
   });
 
+  const freePractice = useFreePractice({
+    config: prefs.freePractice,
+    bpm: prefs.metroBpm,
+    accidentalStyle: prefs.accidentalStyle,
+    timeSignature: prefs.metroTimeSig,
+    subdivision: prefs.metroSubdiv,
+    countInEnabled,
+    guideToneEnabled,
+    loopEnabled: prefs.freePracticeLoop,
+    onStartMetronome: metronome.start,
+    onStopMetronome: metronome.stop,
+  });
+
   routineTickRef.current = practiceRoutine.handleMetronomeTick;
+  freePracticeTickRef.current = freePractice.handleMetronomeTick;
+
+  const practiceRunning = practiceRoutine.isActive || freePractice.isActive;
+
+  const handleChangePracticeMode = useCallback(
+    (nextMode: PracticeMode) => {
+      if (nextMode === prefs.practiceMode) return;
+      if (nextMode !== 'routine' && practiceRoutine.isActive) {
+        practiceRoutine.stop();
+      }
+      if (nextMode !== 'free' && freePractice.isActive) {
+        freePractice.stop();
+      }
+      updatePrefs({ practiceMode: nextMode });
+    },
+    [prefs.practiceMode, practiceRoutine, freePractice, updatePrefs],
+  );
+
+  const stepFreePracticeTarget = useCallback(
+    (delta: 1 | -1) => {
+      const current = prefs.freePractice;
+      if (current.category === 'spider') {
+        const nextStart = Math.min(9, Math.max(1, current.startFret + delta));
+        updatePrefs({ freePractice: { ...current, startFret: nextStart } });
+      } else {
+        const nextRoot = (((current.rootPc + delta) % 12) + 12) % 12;
+        updatePrefs({ freePractice: { ...current, rootPc: nextRoot } });
+      }
+    },
+    [prefs.freePractice, updatePrefs],
+  );
 
   const handleSelectView = useCallback(
     (nextView: AppView) => {
@@ -133,8 +185,11 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
         if (practiceRoutine.isActive) {
           practiceRoutine.stop();
         }
+        if (freePractice.isActive) {
+          freePractice.stop();
+        }
       }
-      if (nextView === 'practice' && metronome.isRunning && !practiceRoutine.isActive) {
+      if (nextView === 'practice' && metronome.isRunning && !practiceRunning) {
         metronome.stop();
       }
       setActiveView(nextView);
@@ -143,7 +198,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
         window.history.replaceState(null, '', nextHash);
       }
     },
-    [learn, tuner, practiceRoutine, metronome],
+    [learn, tuner, practiceRoutine, freePractice, metronome, practiceRunning],
   );
 
   // Sync browser back/forward hash navigation
@@ -207,9 +262,14 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     onNextQuiz: quiz.nextQuestion,
     onToggleTunerMic: tuner.toggleMic,
     onToggleMetronome: metronome.toggleRunning,
-    onToggleRoutine: practiceRoutine.toggleRun,
-    onNextRoutineStep: practiceRoutine.nextSegment,
-    onPrevRoutineStep: practiceRoutine.prevSegment,
+    onToggleRoutine:
+      prefs.practiceMode === 'free' ? freePractice.toggleRun : practiceRoutine.toggleRun,
+    onNextRoutineStep:
+      prefs.practiceMode === 'free' ? () => stepFreePracticeTarget(1) : practiceRoutine.nextSegment,
+    onPrevRoutineStep:
+      prefs.practiceMode === 'free'
+        ? () => stepFreePracticeTarget(-1)
+        : practiceRoutine.prevSegment,
   });
 
   const isFretboardView = activeView === 'learn' || activeView === 'test';
@@ -219,7 +279,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
       <TopBar
         activeView={activeView}
         soundEnabled={prefs.soundEnabled}
-        practiceRunning={practiceRoutine.isActive}
+        practiceRunning={practiceRunning}
         metronomeRunning={metronome.isRunning}
         tunerListening={tuner.isListening}
         onSelectView={handleSelectView}
@@ -230,6 +290,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
       {activeView === 'practice' && (
         <main>
           <PracticeView
+            practiceMode={prefs.practiceMode}
             bpm={prefs.metroBpm}
             timeSignature={prefs.metroTimeSig}
             subdivision={prefs.metroSubdiv}
@@ -240,13 +301,30 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             fretboardWood={prefs.fretboardWood}
             isRunning={metronome.isRunning}
             activeBeatIndex={metronome.activeBeatIndex}
+            freePracticeConfig={prefs.freePractice}
+            freePracticeSegment={freePractice.segment}
+            freePracticeState={freePractice.state}
+            freePracticeLoop={prefs.freePracticeLoop}
             routines={routineLibrary.routines}
             activeRoutine={routineLibrary.activeRoutine}
             routineSegments={practiceRoutine.segments}
             currentRoutineSegment={practiceRoutine.currentSegment}
             routineState={practiceRoutine.state}
             routinePeekNotes={routinePeekNotes}
+            onChangePracticeMode={handleChangePracticeMode}
+            onChangeFreePracticeConfig={(freePracticeConfig) =>
+              updatePrefs({ freePractice: freePracticeConfig })
+            }
+            onToggleFreePracticeLoop={() =>
+              updatePrefs({ freePracticeLoop: !prefs.freePracticeLoop })
+            }
+            onToggleFreePracticeRun={freePractice.toggleRun}
+            onRestartFreePractice={freePractice.restart}
+            onInspectFreePracticeFret={freePractice.inspectFret}
+            onStopFreePractice={freePractice.stop}
+            onSetBpm={metronome.setBpm}
             onStepBpm={metronome.stepBpm}
+            onTapTempo={metronome.tapTempo}
             onChangeTimeSig={(metroTimeSig) => updatePrefs({ metroTimeSig })}
             onChangeSubdivision={(metroSubdiv) => updatePrefs({ metroSubdiv })}
             onToggleAccentBeat1={() => updatePrefs({ metroAccentBeat1: !prefs.metroAccentBeat1 })}

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added **Free Practice** mode inside the **Practice** tab so you can immediately pick any scale or spider/finger warmup, choose a key or finger pattern, direction, live tempo (`40–220 BPM` slider, steppers, presets, and **Tap Tempo**), and toggle continuous **Loop** playback with the beat-synced fretboard—without creating a routine.
+- Added a **Save as Routine…** button in Free Practice to turn your current pattern and tempo directly into a saved routine.
+
+### Changed
+
+- Added a **Mode** switch (**Free Practice** / **Routines**) to the **Practice** toolbar and updated the **Practice** tab tag and Quick Guide copy accordingly.
+- Redesigned **Practice** mode (both **Free Practice** and **Routines**) into a compact fretboard-first layout with the fretboard directly below the header bar (removed redundant pattern/fret-range header pills and helper text, moved **Peek Notes** bottom-left and the legend bottom-right), above a single-row controls toolbar (with an upward-opening metronome options popover for Time Signature, Subdivision, Accent Beat 1, Count-in, and Guide Tone) and a streamlined 2-band playback deck (Free Practice pairs Transport with an expanded live BPM control) so the full neck fits cleanly above the fold on 1440×900 displays.
+
 ## [2.3.0] - 2026-12-24
 
 ### Added

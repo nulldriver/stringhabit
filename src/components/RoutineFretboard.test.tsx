@@ -139,4 +139,23 @@ describe('RoutineFretboard', () => {
     expect(document.activeElement).toBe(cellBefore);
     expect(wireAfter).not.toBe(wireBefore);
   });
+
+  it('omits the pattern and fret-range pill badges from the fretboard header', () => {
+    renderBoard();
+    expect(screen.queryByText(cIonianSegment.keyLabel)).toBeNull();
+    expect(screen.queryByText(/^Frets?\s+\d+/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Peek Notes' })).toBeTruthy();
+  });
+
+  it('removes helper text and places Peek Notes before the legend in the bottom bar', () => {
+    renderBoard();
+    expect(screen.queryByText(/Click any fret to hear its pitch/)).toBeNull();
+    expect(screen.queryByText(/Notes highlight in beat with the metronome/)).toBeNull();
+
+    const peekBtn = screen.getByRole('button', { name: 'Peek Notes' });
+    const legendItem = screen.getByText('Root note');
+    expect(
+      peekBtn.compareDocumentPosition(legendItem) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
 });
