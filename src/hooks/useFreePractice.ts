@@ -270,6 +270,9 @@ export function useFreePractice({
         activeNote: null,
         inspectedNote: null,
       });
+      if (countInRef.current) {
+        onStartMetronome();
+      }
     } else {
       commit({
         ...INITIAL_STATE,
@@ -277,7 +280,7 @@ export function useFreePractice({
         pluckSeq: prev.pluckSeq,
       });
     }
-  }, [configKey, commit]);
+  }, [configKey, commit, onStartMetronome]);
 
   // Recalculate count-in steps when time signature or subdivision changes mid count-in
   const prevTimeSigRef = useRef(timeSignature);

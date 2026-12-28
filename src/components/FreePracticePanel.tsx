@@ -17,6 +17,7 @@ import {
   PITCH_CLASSES,
   formatPitchClass,
   getTempoMarking,
+  ordinal,
   type AccidentalStyle,
 } from '../engine/theory';
 import type { FreePracticeState } from '../hooks/useFreePractice';
@@ -66,6 +67,16 @@ export const FreePracticePanel: React.FC<FreePracticePanelProps> = ({
   const isSpider = config.category === 'spider';
   const fingerPattern = normalizeFingerPattern(config.fingerPattern);
   const tempoMarking = getTempoMarking(bpm);
+  const statusAnnouncement =
+    state.phase === 'count-in'
+      ? `Count-in, beat ${state.countInBeat || 1} of ${beats}.`
+      : state.phase === 'playing' && state.activeNote
+        ? `${ordinal(state.activeNote.stringNumber)} string, ${state.activeNote.fret === 0 ? 'open' : `fret ${state.activeNote.fret}`}, ${state.activeNote.label}.`
+        : state.phase === 'playing'
+          ? 'Playing.'
+          : state.phase === 'completed'
+            ? 'Pattern complete.'
+            : '';
 
   return (
     <div className="flex flex-col gap-3" aria-label="Free Practice Player">
@@ -78,6 +89,9 @@ export const FreePracticePanel: React.FC<FreePracticePanelProps> = ({
         }`}
         aria-label="Free Practice Playback Controls"
       >
+        <div role="status" aria-live="polite" className="sr-only">
+          {statusAnnouncement}
+        </div>
         {/* Band 1: Key / Spider Picker + Compact Beat Indicator Pads */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           {isSpider ? (

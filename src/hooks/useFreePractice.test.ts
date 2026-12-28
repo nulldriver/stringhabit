@@ -131,6 +131,7 @@ describe('useFreePractice', () => {
   });
 
   it('resets playback position smoothly when config changes mid-playback', () => {
+    const onStartMetronome = vi.fn();
     const onStopMetronome = vi.fn();
 
     const { result, rerender } = renderHook(
@@ -144,7 +145,7 @@ describe('useFreePractice', () => {
           countInEnabled: false,
           guideToneEnabled: false,
           loopEnabled: true,
-          onStartMetronome: vi.fn(),
+          onStartMetronome,
           onStopMetronome,
         }),
       { initialProps: { config: BASE_CONFIG } },
@@ -156,17 +157,76 @@ describe('useFreePractice', () => {
       result.current.handleMetronomeTick(makeTick(1));
     });
     expect(result.current.state.noteIndex).toBe(1);
+    expect(onStartMetronome).toHaveBeenCalledTimes(1);
 
     rerender({ config: { ...BASE_CONFIG, rootPc: 7 } });
     expect(result.current.state.phase).toBe('playing');
     expect(result.current.state.noteIndex).toBe(-1);
     expect(result.current.state.loopCount).toBe(1);
+    expect(onStartMetronome).toHaveBeenCalledTimes(1);
     expect(onStopMetronome).not.toHaveBeenCalled();
 
     // Next tick starts on G (6th string, fret 3)
     act(() => {
       result.current.handleMetronomeTick(makeTick(2));
     });
+    expect(result.current.state.noteIndex).toBe(0);
+    expect(result.current.state.activeNote?.fret).toBe(3);
+  });
+
+  it('restarts metronome on beat 1 when config changes mid-playback with count-in enabled', () => {
+    const onStartMetronome = vi.fn();
+    const onStopMetronome = vi.fn();
+
+    const { result, rerender } = renderHook(
+      ({ config }) =>
+        useFreePractice({
+          config,
+          bpm: 120,
+          accidentalStyle: 'sharp',
+          timeSignature: '4/4',
+          subdivision: 1,
+          countInEnabled: true,
+          guideToneEnabled: false,
+          loopEnabled: true,
+          onStartMetronome,
+          onStopMetronome,
+        }),
+      { initialProps: { config: BASE_CONFIG } },
+    );
+
+    act(() => {
+      result.current.start();
+      for (let b = 0; b < 4; b++) {
+        result.current.handleMetronomeTick(makeTick(b));
+      }
+      result.current.handleMetronomeTick(makeTick(0));
+      result.current.handleMetronomeTick(makeTick(1));
+    });
+    expect(result.current.state.phase).toBe('playing');
+    expect(result.current.state.noteIndex).toBe(1);
+    expect(onStartMetronome).toHaveBeenCalledTimes(1);
+
+    rerender({ config: { ...BASE_CONFIG, rootPc: 7 } });
+    expect(result.current.state.phase).toBe('count-in');
+    expect(result.current.state.noteIndex).toBe(-1);
+    expect(result.current.state.countInBeat).toBe(0);
+    expect(result.current.state.countInRemainingSteps).toBe(4);
+    expect(result.current.state.loopCount).toBe(1);
+    expect(onStartMetronome).toHaveBeenCalledTimes(2);
+    expect(onStopMetronome).not.toHaveBeenCalled();
+
+    for (let b = 0; b < 4; b++) {
+      act(() => {
+        result.current.handleMetronomeTick(makeTick(b));
+      });
+      expect(result.current.state.phase).toBe('count-in');
+    }
+
+    act(() => {
+      result.current.handleMetronomeTick(makeTick(0));
+    });
+    expect(result.current.state.phase).toBe('playing');
     expect(result.current.state.noteIndex).toBe(0);
     expect(result.current.state.activeNote?.fret).toBe(3);
   });

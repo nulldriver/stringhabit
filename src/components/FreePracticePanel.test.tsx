@@ -1,6 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_FREE_PRACTICE_CONFIG, type FreePracticeConfig } from '../engine/patterns';
+import {
+  DEFAULT_FREE_PRACTICE_CONFIG,
+  compileFreePracticeSegment,
+  type FreePracticeConfig,
+} from '../engine/patterns';
 import { FreePracticePanel, type FreePracticePanelProps } from './FreePracticePanel';
 
 function renderPanel(overrides: Partial<FreePracticePanelProps> = {}) {
@@ -117,5 +121,162 @@ describe('FreePracticePanel', () => {
     expect(row.classList.contains('flex-wrap')).toBe(true);
     const presetsContainer = screen.getByRole('button', { name: '60' }).parentElement!;
     expect(presetsContainer.classList.contains('flex-wrap')).toBe(true);
+  });
+
+  it('announces count-in beats, active notes, and completion via an sr-only live region', () => {
+    const baseState: FreePracticePanelProps['state'] = {
+      phase: 'idle',
+      noteIndex: -1,
+      loopCount: 1,
+      countInBeat: 0,
+      countInRemainingSteps: 0,
+      activeNote: null,
+      inspectedNote: null,
+      pluckedStringNumber: null,
+      pluckSeq: 0,
+    };
+
+    const { rerender } = render(
+      <FreePracticePanel
+        config={DEFAULT_FREE_PRACTICE_CONFIG}
+        state={{ ...baseState, phase: 'count-in', countInBeat: 0, countInRemainingSteps: 4 }}
+        bpm={100}
+        timeSignature="4/4"
+        accentBeat1={true}
+        metronomeRunning={true}
+        activeBeatIndex={0}
+        accidentalStyle="sharp"
+        loopEnabled={true}
+        onChangeConfig={vi.fn()}
+        onToggleLoop={vi.fn()}
+        onToggleRun={vi.fn()}
+        onRestart={vi.fn()}
+        onSetBpm={vi.fn()}
+        onStepBpm={vi.fn()}
+        onTapTempo={vi.fn()}
+      />,
+    );
+
+    const status = screen.getByRole('status');
+    expect(status.classList.contains('sr-only')).toBe(true);
+    expect(status.getAttribute('aria-live')).toBe('polite');
+    expect(status.textContent).toBe('Count-in, beat 1 of 4.');
+
+    rerender(
+      <FreePracticePanel
+        config={DEFAULT_FREE_PRACTICE_CONFIG}
+        state={{ ...baseState, phase: 'count-in', countInBeat: 3, countInRemainingSteps: 1 }}
+        bpm={100}
+        timeSignature="4/4"
+        accentBeat1={true}
+        metronomeRunning={true}
+        activeBeatIndex={2}
+        accidentalStyle="sharp"
+        loopEnabled={true}
+        onChangeConfig={vi.fn()}
+        onToggleLoop={vi.fn()}
+        onToggleRun={vi.fn()}
+        onRestart={vi.fn()}
+        onSetBpm={vi.fn()}
+        onStepBpm={vi.fn()}
+        onTapTempo={vi.fn()}
+      />,
+    );
+    expect(status.textContent).toBe('Count-in, beat 3 of 4.');
+
+    const activeNote = compileFreePracticeSegment(DEFAULT_FREE_PRACTICE_CONFIG, 'sharp')
+      .sequence[0];
+    rerender(
+      <FreePracticePanel
+        config={DEFAULT_FREE_PRACTICE_CONFIG}
+        state={{ ...baseState, phase: 'playing', noteIndex: 0, activeNote }}
+        bpm={100}
+        timeSignature="4/4"
+        accentBeat1={true}
+        metronomeRunning={true}
+        activeBeatIndex={0}
+        accidentalStyle="sharp"
+        loopEnabled={true}
+        onChangeConfig={vi.fn()}
+        onToggleLoop={vi.fn()}
+        onToggleRun={vi.fn()}
+        onRestart={vi.fn()}
+        onSetBpm={vi.fn()}
+        onStepBpm={vi.fn()}
+        onTapTempo={vi.fn()}
+      />,
+    );
+    expect(status.textContent).toBe('6th string, fret 5, A.');
+
+    rerender(
+      <FreePracticePanel
+        config={DEFAULT_FREE_PRACTICE_CONFIG}
+        state={{
+          ...baseState,
+          phase: 'playing',
+          noteIndex: 0,
+          activeNote: { ...activeNote, fret: 0, label: 'E' },
+        }}
+        bpm={100}
+        timeSignature="4/4"
+        accentBeat1={true}
+        metronomeRunning={true}
+        activeBeatIndex={0}
+        accidentalStyle="sharp"
+        loopEnabled={true}
+        onChangeConfig={vi.fn()}
+        onToggleLoop={vi.fn()}
+        onToggleRun={vi.fn()}
+        onRestart={vi.fn()}
+        onSetBpm={vi.fn()}
+        onStepBpm={vi.fn()}
+        onTapTempo={vi.fn()}
+      />,
+    );
+    expect(status.textContent).toBe('6th string, open, E.');
+
+    rerender(
+      <FreePracticePanel
+        config={DEFAULT_FREE_PRACTICE_CONFIG}
+        state={{ ...baseState, phase: 'playing', noteIndex: -1, activeNote: null }}
+        bpm={100}
+        timeSignature="4/4"
+        accentBeat1={true}
+        metronomeRunning={true}
+        activeBeatIndex={0}
+        accidentalStyle="sharp"
+        loopEnabled={true}
+        onChangeConfig={vi.fn()}
+        onToggleLoop={vi.fn()}
+        onToggleRun={vi.fn()}
+        onRestart={vi.fn()}
+        onSetBpm={vi.fn()}
+        onStepBpm={vi.fn()}
+        onTapTempo={vi.fn()}
+      />,
+    );
+    expect(status.textContent).toBe('Playing.');
+
+    rerender(
+      <FreePracticePanel
+        config={DEFAULT_FREE_PRACTICE_CONFIG}
+        state={{ ...baseState, phase: 'completed', noteIndex: 11, activeNote: null }}
+        bpm={100}
+        timeSignature="4/4"
+        accentBeat1={true}
+        metronomeRunning={false}
+        activeBeatIndex={-1}
+        accidentalStyle="sharp"
+        loopEnabled={false}
+        onChangeConfig={vi.fn()}
+        onToggleLoop={vi.fn()}
+        onToggleRun={vi.fn()}
+        onRestart={vi.fn()}
+        onSetBpm={vi.fn()}
+        onStepBpm={vi.fn()}
+        onTapTempo={vi.fn()}
+      />,
+    );
+    expect(status.textContent).toBe('Pattern complete.');
   });
 });
