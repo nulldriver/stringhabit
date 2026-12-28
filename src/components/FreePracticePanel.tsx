@@ -296,7 +296,7 @@ export const FreePracticePanel: React.FC<FreePracticePanelProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <input
                 type="range"
                 min={BPM_MIN}
@@ -306,7 +306,7 @@ export const FreePracticePanel: React.FC<FreePracticePanelProps> = ({
                 onChange={(e) => onSetBpm(Number(e.target.value))}
                 className="bpm-slider h-1.5 min-w-[100px] flex-1 cursor-pointer"
               />
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1">
                 {TEMPO_PRESETS.map((preset) => {
                   const active = bpm === preset.bpm;
                   return (

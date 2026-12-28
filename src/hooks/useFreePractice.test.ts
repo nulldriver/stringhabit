@@ -210,4 +210,50 @@ describe('useFreePractice', () => {
 
     Object.defineProperty(document, 'hidden', { configurable: true, value: false });
   });
+
+  it('recalculates count-in remaining steps when time signature or subdivision changes mid count-in', () => {
+    const { result, rerender } = renderHook(
+      ({ timeSignature, subdivision }: { timeSignature: '4/4' | '3/4'; subdivision: 1 | 2 }) =>
+        useFreePractice({
+          config: BASE_CONFIG,
+          bpm: 100,
+          accidentalStyle: 'sharp',
+          timeSignature,
+          subdivision,
+          countInEnabled: true,
+          guideToneEnabled: false,
+          loopEnabled: true,
+          onStartMetronome: vi.fn(),
+          onStopMetronome: vi.fn(),
+        }),
+      { initialProps: { timeSignature: '4/4' as '4/4' | '3/4', subdivision: 1 as 1 | 2 } },
+    );
+
+    act(() => {
+      result.current.start();
+      result.current.handleMetronomeTick(makeTick(0, false, 4));
+      result.current.handleMetronomeTick(makeTick(1, false, 4));
+    });
+    expect(result.current.state.phase).toBe('count-in');
+    expect(result.current.state.countInBeat).toBe(2);
+
+    // Change to 3/4 eighth notes mid count-in -> 6 fresh count-in steps
+    rerender({ timeSignature: '3/4', subdivision: 2 });
+    expect(result.current.state.phase).toBe('count-in');
+    expect(result.current.state.countInBeat).toBe(0);
+    expect(result.current.state.countInRemainingSteps).toBe(6);
+
+    for (let step = 0; step < 6; step++) {
+      act(() => {
+        result.current.handleMetronomeTick(makeTick(Math.floor(step / 2), step % 2 !== 0, 3));
+      });
+      expect(result.current.state.phase).toBe('count-in');
+    }
+
+    act(() => {
+      result.current.handleMetronomeTick(makeTick(0, false, 3));
+    });
+    expect(result.current.state.phase).toBe('playing');
+    expect(result.current.state.noteIndex).toBe(0);
+  });
 });

@@ -107,4 +107,13 @@ describe('FreePracticePanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tap Tempo' }));
     expect(onTapTempo).toHaveBeenCalledTimes(1);
   });
+
+  it('allows the BPM slider and tempo presets row to wrap on narrow viewports', () => {
+    renderPanel();
+    const slider = screen.getByLabelText('Free practice BPM slider');
+    const row = slider.parentElement!;
+    expect(row.classList.contains('flex-wrap')).toBe(true);
+    const presetsContainer = screen.getByRole('button', { name: '60' }).parentElement!;
+    expect(presetsContainer.classList.contains('flex-wrap')).toBe(true);
+  });
 });

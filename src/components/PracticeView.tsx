@@ -139,9 +139,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const [editingRoutine, setEditingRoutine] = useState<PracticeRoutine | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const optionsRef = useRef<HTMLDivElement | null>(null);
+  const optionsButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const beats = TIME_SIGNATURE_MAP[timeSignature].beats;
   const subdivLabel = SUBDIVISION_OPTIONS.find((opt) => opt.value === subdivision)?.label ?? 'Qtr';
+  const showFretboard = practiceMode === 'free' || activeRoutine !== null;
 
   useEffect(() => {
     return () => {
@@ -159,7 +161,13 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
+        const shouldRestoreFocus = Boolean(
+          optionsRef.current && optionsRef.current.contains(document.activeElement),
+        );
         setOptionsOpen(false);
+        if (shouldRestoreFocus) {
+          optionsButtonRef.current?.focus();
+        }
       }
     };
     document.addEventListener('mousedown', handleMouseDown);
@@ -237,7 +245,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   return (
     <div className="flex flex-col gap-3" aria-label="Practice Mode">
       {/* Hero: Beat-Synced Fretboard at the Very Top */}
-      {(practiceMode === 'free' || activeRoutine !== null) && (
+      {showFretboard && (
         <RoutineFretboard
           ariaLabel={
             practiceMode === 'free' ? 'Free Practice Fretboard' : 'Practice Routine Fretboard'
@@ -266,10 +274,10 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
       {/* Unified Single-Row Practice Toolbar */}
       <section
-        className="bg-surface dark:bg-surface relative flex flex-nowrap items-center justify-between gap-2.5 rounded-md border border-white/8 px-3.5 py-2 dark:border-white/8"
+        className="bg-surface dark:bg-surface relative flex flex-wrap items-center justify-between gap-2.5 rounded-md border border-white/8 px-3.5 py-2 lg:flex-nowrap dark:border-white/8"
         aria-label="Practice Controls"
       >
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5 lg:flex-nowrap">
           {/* Mode Switch */}
           <div
             className="bg-recessed dark:bg-recessed inline-flex shrink-0 gap-0.5 rounded-sm border border-white/8 p-[3px] dark:border-white/8"
@@ -296,15 +304,15 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             })}
           </div>
 
-          <span className="h-5 w-px shrink-0 bg-white/10" aria-hidden="true" />
+          <span className="hidden h-5 w-px shrink-0 bg-white/10 lg:block" aria-hidden="true" />
 
           {practiceMode === 'free' ? (
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 lg:flex-nowrap">
               <select
                 value={freePracticeConfig.category}
                 aria-label="Pattern Type"
                 onChange={(e) => handleSelectCategory(e.target.value as PatternCategory)}
-                className="bg-recessed text-ink-primary focus:border-emerald max-w-[230px] min-w-[165px] cursor-pointer rounded-sm border border-white/12 px-2.5 py-1.25 text-[0.78rem] font-semibold outline-none hover:border-white/20"
+                className="bg-recessed text-ink-primary focus:border-emerald w-full max-w-[230px] min-w-0 cursor-pointer rounded-sm border border-white/12 px-2.5 py-1.25 text-[0.78rem] font-semibold outline-none hover:border-white/20 sm:w-auto sm:min-w-[165px]"
               >
                 {PATTERN_CATEGORIES.map((cat) => (
                   <option key={cat.id} value={cat.id}>
@@ -344,12 +352,12 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               </div>
             </div>
           ) : routines.length > 0 && activeRoutine ? (
-            <div className="flex min-w-0 items-center gap-1.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 lg:flex-nowrap">
               <select
                 value={activeRoutine.id}
                 aria-label="Select Routine"
                 onChange={(e) => onSelectRoutine(e.target.value)}
-                className="bg-recessed text-ink-primary focus:border-emerald max-w-[260px] min-w-[160px] cursor-pointer rounded-sm border border-white/12 px-2.5 py-1.25 text-[0.78rem] font-semibold outline-none hover:border-white/20"
+                className="bg-recessed text-ink-primary focus:border-emerald w-full max-w-[260px] min-w-0 cursor-pointer rounded-sm border border-white/12 px-2.5 py-1.25 text-[0.78rem] font-semibold outline-none hover:border-white/20 sm:w-auto sm:min-w-[160px]"
               >
                 {routines.map((routine) => (
                   <option key={routine.id} value={routine.id}>
@@ -406,7 +414,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         </div>
 
         {/* Right: Save as Routine + Options Popover */}
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           {practiceMode === 'free' && (
             <button
               type="button"
@@ -419,6 +427,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
           <div ref={optionsRef} className="relative">
             <button
+              ref={optionsButtonRef}
               type="button"
               aria-label="Practice Options"
               aria-expanded={optionsOpen}
@@ -457,7 +466,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
             {optionsOpen && (
               <div
-                className="bg-surface/98 absolute right-0 bottom-[calc(100%+8px)] z-30 flex w-[280px] flex-col gap-3.5 rounded-md border border-white/14 p-3.5 shadow-[0_18px_44px_rgba(0,0,0,0.58)] backdrop-blur-md"
+                className={`bg-surface/98 absolute right-0 z-30 flex w-[280px] max-w-[calc(100vw-2rem)] flex-col gap-3.5 rounded-md border border-white/14 p-3.5 shadow-[0_18px_44px_rgba(0,0,0,0.58)] backdrop-blur-md ${
+                  showFretboard ? 'bottom-[calc(100%+8px)]' : 'top-[calc(100%+8px)]'
+                }`}
                 role="dialog"
                 aria-label="Practice Options"
               >

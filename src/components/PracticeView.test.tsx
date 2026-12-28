@@ -180,7 +180,9 @@ describe('PracticeView', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
 
     const popover = screen.getByRole('dialog', { name: 'Practice Options' });
-    fireEvent.click(within(popover).getByRole('button', { name: '3/4' }));
+    const timeSigBtn = within(popover).getByRole('button', { name: '3/4' });
+    timeSigBtn.focus();
+    fireEvent.click(timeSigBtn);
     expect(onChangeTimeSig).toHaveBeenCalledWith('3/4');
 
     fireEvent.click(within(popover).getByRole('button', { name: 'Triplet' }));
@@ -192,11 +194,34 @@ describe('PracticeView', () => {
     fireEvent.click(within(popover).getByRole('button', { name: 'Count-in (1 Bar)' }));
     expect(onToggleCountIn).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(within(popover).getByRole('button', { name: 'Guide Tone' }));
+    const guideToneBtn = within(popover).getByRole('button', { name: 'Guide Tone' });
+    guideToneBtn.focus();
+    fireEvent.click(guideToneBtn);
     expect(onToggleGuideTone).toHaveBeenCalledTimes(1);
 
+    expect(popover.className).toContain('bottom-[calc(100%+8px)]');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Practice Options' })).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('opens the Practice Options popover downward when no routines remain and allows toolbar wrapping', () => {
+    renderPracticeView({
+      practiceMode: 'routine',
+      routines: [],
+      activeRoutine: null,
+      routineSegments: [],
+      currentRoutineSegment: null,
+    });
+
+    const toolbar = screen.getByLabelText('Practice Controls');
+    expect(toolbar.classList.contains('flex-wrap')).toBe(true);
+    expect(toolbar.classList.contains('lg:flex-nowrap')).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Practice Options' }));
+    const popover = screen.getByRole('dialog', { name: 'Practice Options' });
+    expect(popover.className).toContain('top-[calc(100%+8px)]');
+    expect(popover.className).not.toContain('bottom-[calc(100%+8px)]');
   });
 
   it('opens routine selector and actions in Routines mode toolbar', () => {
