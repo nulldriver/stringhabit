@@ -451,7 +451,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             </button>
           )}
 
-          <div ref={optionsRef} className="relative">
+          <div ref={optionsRef} className="lg:relative">
             <button
               ref={optionsButtonRef}
               type="button"
@@ -492,7 +492,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
             {optionsOpen && (
               <div
-                className={`bg-surface/98 absolute right-0 z-30 flex w-[280px] max-w-[calc(100vw-2rem)] flex-col gap-3.5 rounded-md border border-white/14 p-3.5 shadow-[0_18px_44px_rgba(0,0,0,0.58)] backdrop-blur-md ${
+                className={`bg-surface/98 absolute right-0 z-30 flex w-[280px] max-w-full flex-col gap-3.5 rounded-md border border-white/14 p-3.5 shadow-[0_18px_44px_rgba(0,0,0,0.58)] backdrop-blur-md lg:max-w-[calc(100vw-3rem)] ${
                   showFretboard ? 'bottom-[calc(100%+8px)]' : 'top-[calc(100%+8px)]'
                 }`}
                 role="dialog"

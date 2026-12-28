@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { DEFAULT_FRETBOARD_WOOD, type FretboardWoodId } from '../data/presets';
 import {
   getSequencePatternShortLabel,
@@ -59,6 +59,12 @@ export const RoutineFretboard: React.FC<RoutineFretboardProps> = ({
   const maxFret = segment && segment.maxFret > 15 ? 17 : 15;
   const fretNumbers = useMemo(() => Array.from({ length: maxFret }, (_, i) => i + 1), [maxFret]);
   const gridTemplateColumns = useMemo(() => buildGridTemplate(maxFret), [maxFret]);
+  const [focusedCell, setFocusedCell] = useState<{ stringNumber: number; fret: number }>({
+    stringNumber: 1,
+    fret: 0,
+  });
+  const cellRefs = useRef<Map<string, HTMLDivElement | null>>(new Map());
+  const activeFret = Math.min(focusedCell.fret, maxFret);
 
   const isRunning = phase === 'playing' || phase === 'count-in';
 
@@ -138,21 +144,58 @@ export const RoutineFretboard: React.FC<RoutineFretboardProps> = ({
       .filter(Boolean)
       .join(' ');
 
+    const isActiveCell = focusedCell.stringNumber === stringNumber && activeFret === fret;
+    const cellRefKey = `${stringNumber}-${fret}`;
+
     return (
       <div
-        key={`${stringNumber}-${fret}`}
+        key={cellRefKey}
+        ref={(el) => {
+          if (el) {
+            cellRefs.current.set(cellRefKey, el);
+          } else {
+            cellRefs.current.delete(cellRefKey);
+          }
+        }}
         className={cellClassName}
         role={clickable ? 'button' : undefined}
-        tabIndex={clickable ? 0 : undefined}
+        tabIndex={clickable ? (isActiveCell ? 0 : -1) : undefined}
         aria-label={`${ordinal(stringNumber)} string, ${fret === 0 ? 'open' : `fret ${fret}`}`}
+        onFocus={() => {
+          if (clickable) setFocusedCell({ stringNumber, fret });
+        }}
         onClick={() => {
           if (clickable) onFretClick(note);
         }}
         onKeyDown={(e) => {
-          if (clickable && (e.key === 'Enter' || e.key === ' ')) {
+          if (!clickable) return;
+          if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             onFretClick(note);
+            return;
           }
+
+          let nextString = stringNumber;
+          let nextFret = fret;
+          if (e.key === 'ArrowUp') {
+            nextString = Math.max(1, stringNumber - 1);
+          } else if (e.key === 'ArrowDown') {
+            nextString = Math.min(6, stringNumber + 1);
+          } else if (e.key === 'ArrowLeft') {
+            nextFret = Math.max(0, fret - 1);
+          } else if (e.key === 'ArrowRight') {
+            nextFret = Math.min(maxFret, fret + 1);
+          } else if (e.key === 'Home') {
+            nextFret = 0;
+          } else if (e.key === 'End') {
+            nextFret = maxFret;
+          } else {
+            return;
+          }
+
+          e.preventDefault();
+          setFocusedCell({ stringNumber: nextString, fret: nextFret });
+          cellRefs.current.get(`${nextString}-${nextFret}`)?.focus();
         }}
       >
         {showGuideDot && <span className={guideDotClassName} aria-hidden="true" />}

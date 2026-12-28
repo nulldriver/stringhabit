@@ -216,6 +216,10 @@ describe('PracticeView', () => {
     expect(onToggleGuideTone).toHaveBeenCalledTimes(1);
 
     expect(popover.className).toContain('bottom-[calc(100%+8px)]');
+    expect(popover.className).toContain('max-w-full');
+    expect(popover.className).toContain('lg:max-w-[calc(100vw-3rem)]');
+    expect(trigger.parentElement?.classList.contains('lg:relative')).toBe(true);
+    expect(trigger.parentElement?.classList.contains('relative')).toBe(false);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Practice Options' })).toBeNull();
     expect(document.activeElement).toBe(trigger);
