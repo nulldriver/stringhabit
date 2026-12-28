@@ -158,4 +158,21 @@ describe('RoutineFretboard', () => {
       peekBtn.compareDocumentPosition(legendItem) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
+
+  it('shows a Sequenced badge when playbackOrder is sequenced and hides it for linear', () => {
+    const linearView = renderBoard({
+      segment: { ...cIonianSegment, playbackOrder: 'linear' },
+    });
+    expect(screen.queryByText(/Sequenced ·/)).toBeNull();
+    linearView.unmount();
+
+    renderBoard({
+      segment: {
+        ...cIonianSegment,
+        playbackOrder: 'sequenced',
+        sequencePattern: 'thirds',
+      },
+    });
+    expect(screen.getByText('Sequenced · Thirds')).toBeTruthy();
+  });
 });

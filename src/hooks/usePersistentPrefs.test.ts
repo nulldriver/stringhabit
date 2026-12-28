@@ -63,6 +63,8 @@ describe('usePersistentPrefs', () => {
           fingerPattern: [1, 3, 2, 4],
           startFret: 3,
           direction: 'asc',
+          playbackOrder: 'linear',
+          sequencePattern: 'groups-of-3',
         },
       });
     });

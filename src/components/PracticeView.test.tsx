@@ -138,15 +138,23 @@ describe('PracticeView', () => {
     ).toBeTruthy();
   });
 
-  it('updates pattern type (with smart spider direction default) and direction from the top toolbar', () => {
+  it('updates pattern type (preserving direction), direction, and scale playback order from the top toolbar', () => {
     const onChangeFreePracticeConfig = vi.fn();
-    renderPracticeView({ onChangeFreePracticeConfig });
+    const { rerender, props } = renderPracticeView({ onChangeFreePracticeConfig });
+
+    fireEvent.change(screen.getByLabelText('Scale Playback Order'), {
+      target: { value: 'thirds' },
+    });
+    expect(onChangeFreePracticeConfig).toHaveBeenLastCalledWith({
+      ...DEFAULT_FREE_PRACTICE_CONFIG,
+      playbackOrder: 'sequenced',
+      sequencePattern: 'thirds',
+    });
 
     fireEvent.change(screen.getByLabelText('Pattern Type'), { target: { value: 'spider' } });
     expect(onChangeFreePracticeConfig).toHaveBeenLastCalledWith({
       ...DEFAULT_FREE_PRACTICE_CONFIG,
       category: 'spider',
-      direction: 'asc',
     });
 
     const dirGroup = screen.getByRole('group', { name: 'Pattern Direction' });
@@ -155,6 +163,14 @@ describe('PracticeView', () => {
       ...DEFAULT_FREE_PRACTICE_CONFIG,
       direction: 'desc',
     });
+
+    rerender(
+      <PracticeView
+        {...props}
+        freePracticeConfig={{ ...DEFAULT_FREE_PRACTICE_CONFIG, category: 'spider' }}
+      />,
+    );
+    expect(screen.queryByLabelText('Scale Playback Order')).toBeNull();
   });
 
   it('opens the Practice Options popover, updates settings, and closes on Escape', () => {
@@ -261,6 +277,8 @@ describe('PracticeView', () => {
         fingerPattern: [1, 4, 2, 3],
         startFret: 1,
         direction: 'asc-desc',
+        playbackOrder: 'linear',
+        sequencePattern: 'groups-of-3',
       },
       onStopFreePractice,
       onCreateRoutine,

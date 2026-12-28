@@ -20,6 +20,9 @@ export type PatternCategory =
 
 export type PatternDirection = 'asc' | 'desc' | 'asc-desc';
 
+export type ScalePlaybackOrder = 'linear' | 'sequenced';
+export type ScaleSequencePattern = 'groups-of-3' | 'groups-of-4' | 'thirds';
+
 export interface RoutineStep {
   readonly id: string;
   readonly title: string;
@@ -28,6 +31,8 @@ export interface RoutineStep {
   readonly fingerPattern?: readonly number[];
   readonly startFret?: number;
   readonly direction: PatternDirection;
+  readonly playbackOrder?: ScalePlaybackOrder;
+  readonly sequencePattern?: ScaleSequencePattern;
   readonly repeats: number;
   readonly notes?: string;
 }
@@ -47,6 +52,8 @@ export interface FreePracticeConfig {
   readonly fingerPattern: readonly number[];
   readonly startFret: number;
   readonly direction: PatternDirection;
+  readonly playbackOrder: ScalePlaybackOrder;
+  readonly sequencePattern: ScaleSequencePattern;
 }
 
 export const DEFAULT_FREE_PRACTICE_CONFIG: FreePracticeConfig = {
@@ -55,6 +62,8 @@ export const DEFAULT_FREE_PRACTICE_CONFIG: FreePracticeConfig = {
   fingerPattern: [1, 4, 2, 3],
   startFret: 1,
   direction: 'asc-desc',
+  playbackOrder: 'linear',
+  sequencePattern: 'groups-of-3',
 };
 
 export interface PatternNote extends FretNote {
@@ -83,6 +92,8 @@ export interface RoutineSegment {
   readonly rootPc: number | null;
   readonly accidentalStyle: AccidentalStyle;
   readonly notes?: string;
+  readonly playbackOrder?: ScalePlaybackOrder;
+  readonly sequencePattern?: ScaleSequencePattern;
   readonly sequence: readonly PatternNote[];
   readonly patternPositions: readonly PatternPosition[];
   readonly minFret: number;
@@ -123,6 +134,29 @@ export const PATTERN_DIRECTION_OPTIONS: readonly {
   { value: 'desc', label: 'Descend' },
   { value: 'asc-desc', label: 'Asc & Desc' },
 ];
+
+export const SCALE_PLAYBACK_ORDER_OPTIONS: readonly {
+  readonly value: ScalePlaybackOrder;
+  readonly label: string;
+}[] = [
+  { value: 'linear', label: 'Linear' },
+  { value: 'sequenced', label: 'Sequenced' },
+];
+
+export const SCALE_SEQUENCE_PATTERN_OPTIONS: readonly {
+  readonly value: ScaleSequencePattern;
+  readonly label: string;
+  readonly shortLabel: string;
+}[] = [
+  { value: 'groups-of-3', label: '3s (1-2-3)', shortLabel: '3s' },
+  { value: 'groups-of-4', label: '4s (1-2-3-4)', shortLabel: '4s' },
+  { value: 'thirds', label: 'Thirds (1-3)', shortLabel: 'Thirds' },
+];
+
+export function getSequencePatternShortLabel(pattern?: ScaleSequencePattern): string {
+  const match = SCALE_SEQUENCE_PATTERN_OPTIONS.find((opt) => opt.value === pattern);
+  return match?.shortLabel ?? '3s';
+}
 
 export interface SpiderPreset {
   readonly label: string;
@@ -221,9 +255,10 @@ export const DEFAULT_MORNING_ROUTINE: PracticeRoutine = {
       roots: [],
       fingerPattern: [1, 4, 2, 3],
       startFret: 1,
-      direction: 'asc',
+      direction: 'asc-desc',
       repeats: 1,
-      notes: 'Go from Low E to High e playing frets 1, 4, 2, 3 per string (or edit to 1, 3, 2, 4).',
+      notes:
+        'Go from Low E to High e and back playing frets 1, 4, 2, 3 per string (or edit to 1, 3, 2, 4).',
     },
     {
       id: 'morning-step-2',
@@ -362,11 +397,41 @@ function buildSpiderNotes(
   return [...buildForStrings(STRINGS_LOW_TO_HIGH), ...buildForStrings(STRINGS)];
 }
 
+function applyScaleSequence(
+  orderedNotes: readonly PatternNote[],
+  pattern: ScaleSequencePattern,
+): PatternNote[] {
+  const n = orderedNotes.length;
+  const out: PatternNote[] = [];
+  if (pattern === 'groups-of-3') {
+    if (n < 3) return [...orderedNotes];
+    for (let i = 0; i <= n - 3; i++) {
+      out.push(orderedNotes[i], orderedNotes[i + 1], orderedNotes[i + 2]);
+    }
+    return out;
+  }
+  if (pattern === 'groups-of-4') {
+    if (n < 4) return [...orderedNotes];
+    for (let i = 0; i <= n - 4; i++) {
+      out.push(orderedNotes[i], orderedNotes[i + 1], orderedNotes[i + 2], orderedNotes[i + 3]);
+    }
+    return out;
+  }
+  // thirds
+  if (n < 3) return [...orderedNotes];
+  for (let i = 0; i <= n - 3; i++) {
+    out.push(orderedNotes[i], orderedNotes[i + 2]);
+  }
+  return out;
+}
+
 function buildScaleNotes(
   category: Exclude<PatternCategory, 'spider'>,
   rootPc: number,
   direction: PatternDirection,
   accidentalStyle: AccidentalStyle,
+  playbackOrder: ScalePlaybackOrder = 'linear',
+  sequencePattern: ScaleSequencePattern = 'groups-of-3',
 ): PatternNote[] {
   const normalizedRoot = normalizePc(rootPc);
   const rootFret = getRootFretOnLowE(normalizedRoot, SCALE_ALLOWS_OPEN_ROOT[category]);
@@ -387,6 +452,20 @@ function buildScaleNotes(
         label: formatPitchClass(note.pc, accidentalStyle),
       });
     }
+  }
+
+  if (playbackOrder === 'sequenced') {
+    if (direction === 'asc') {
+      return applyScaleSequence(baseNotes, sequencePattern);
+    }
+    if (direction === 'desc') {
+      return applyScaleSequence([...baseNotes].reverse(), sequencePattern);
+    }
+    // Keep both complete halves so 3-note, 4-note, and 2-note rhythmic groupings stay aligned on the beat.
+    return [
+      ...applyScaleSequence(baseNotes, sequencePattern),
+      ...applyScaleSequence([...baseNotes].reverse(), sequencePattern),
+    ];
   }
 
   if (direction === 'asc') {
@@ -475,10 +554,21 @@ export function compileRoutineSegments(
 
     const scaleCategory = step.category;
     const roots = step.roots.length > 0 ? step.roots : [0];
+    const playbackOrder: ScalePlaybackOrder =
+      step.playbackOrder === 'sequenced' ? 'sequenced' : 'linear';
+    const sequencePattern: ScaleSequencePattern | undefined =
+      playbackOrder === 'sequenced' ? (step.sequencePattern ?? 'groups-of-3') : undefined;
     roots.forEach((rawRoot, keyIndex) => {
       const rootPc = normalizePc(rawRoot);
       const acc = getScaleAccidentalStyle(scaleCategory, rootPc, fallbackAccidentalStyle);
-      const baseSeq = buildScaleNotes(scaleCategory, rootPc, step.direction, acc);
+      const baseSeq = buildScaleNotes(
+        scaleCategory,
+        rootPc,
+        step.direction,
+        acc,
+        playbackOrder,
+        sequencePattern ?? 'groups-of-3',
+      );
       const sequence = repeatSequence(baseSeq, repeats);
       const patternPositions = deduplicatePositions(baseSeq);
       const frets = patternPositions.map((p) => p.fret);
@@ -497,6 +587,8 @@ export function compileRoutineSegments(
         rootPc,
         accidentalStyle: acc,
         notes: step.notes,
+        playbackOrder,
+        ...(sequencePattern ? { sequencePattern } : {}),
         sequence,
         patternPositions,
         minFret,
@@ -579,6 +671,14 @@ function isValidDirection(value: unknown): value is PatternDirection {
   return value === 'asc' || value === 'desc' || value === 'asc-desc';
 }
 
+function isValidPlaybackOrder(value: unknown): value is ScalePlaybackOrder {
+  return value === 'linear' || value === 'sequenced';
+}
+
+function isValidSequencePattern(value: unknown): value is ScaleSequencePattern {
+  return value === 'groups-of-3' || value === 'groups-of-4' || value === 'thirds';
+}
+
 export function compileFreePracticeSegment(
   config: FreePracticeConfig,
   fallbackAccidentalStyle: AccidentalStyle = 'sharp',
@@ -619,7 +719,18 @@ export function compileFreePracticeSegment(
 
   const rootPc = normalizePc(safe.rootPc);
   const acc = getScaleAccidentalStyle(safe.category, rootPc, fallbackAccidentalStyle);
-  const sequence = buildScaleNotes(safe.category, rootPc, safe.direction, acc);
+  const playbackOrder: ScalePlaybackOrder =
+    safe.playbackOrder === 'sequenced' ? 'sequenced' : 'linear';
+  const sequencePattern: ScaleSequencePattern | undefined =
+    playbackOrder === 'sequenced' ? safe.sequencePattern : undefined;
+  const sequence = buildScaleNotes(
+    safe.category,
+    rootPc,
+    safe.direction,
+    acc,
+    playbackOrder,
+    sequencePattern ?? 'groups-of-3',
+  );
   const patternPositions = deduplicatePositions(sequence);
   const frets = patternPositions.map((p) => p.fret);
   const minFret = frets.length > 0 ? Math.min(...frets) : 0;
@@ -636,6 +747,8 @@ export function compileFreePracticeSegment(
     keyCount: 1,
     rootPc,
     accidentalStyle: acc,
+    playbackOrder,
+    ...(sequencePattern ? { sequencePattern } : {}),
     sequence,
     patternPositions,
     minFret,
@@ -666,7 +779,12 @@ export function createRoutineDraftFromFreePractice(
     ),
     category: safe.category,
     roots: isSpider ? [] : [normalizedRoot],
-    ...(isSpider ? { fingerPattern, startFret: safe.startFret } : {}),
+    ...(isSpider
+      ? { fingerPattern, startFret: safe.startFret }
+      : {
+          playbackOrder: safe.playbackOrder,
+          ...(safe.playbackOrder === 'sequenced' ? { sequencePattern: safe.sequencePattern } : {}),
+        }),
     direction: safe.direction,
     repeats: 1,
   };
@@ -702,9 +820,13 @@ export function sanitizeFreePracticeConfig(raw: unknown): FreePracticeConfig {
   );
   const direction: PatternDirection = isValidDirection(obj.direction)
     ? obj.direction
-    : category === 'spider'
-      ? 'asc'
-      : DEFAULT_FREE_PRACTICE_CONFIG.direction;
+    : DEFAULT_FREE_PRACTICE_CONFIG.direction;
+  const playbackOrder: ScalePlaybackOrder = isValidPlaybackOrder(obj.playbackOrder)
+    ? obj.playbackOrder
+    : DEFAULT_FREE_PRACTICE_CONFIG.playbackOrder;
+  const sequencePattern: ScaleSequencePattern = isValidSequencePattern(obj.sequencePattern)
+    ? obj.sequencePattern
+    : DEFAULT_FREE_PRACTICE_CONFIG.sequencePattern;
 
   return {
     category,
@@ -712,6 +834,8 @@ export function sanitizeFreePracticeConfig(raw: unknown): FreePracticeConfig {
     fingerPattern,
     startFret,
     direction,
+    playbackOrder,
+    sequencePattern,
   };
 }
 
@@ -750,9 +874,19 @@ export function sanitizeRoutine(raw: unknown): PracticeRoutine | null {
       : [];
     const direction: PatternDirection = isValidDirection(stepObj.direction)
       ? stepObj.direction
-      : category === 'spider'
-        ? 'asc'
-        : 'asc-desc';
+      : 'asc-desc';
+    const playbackOrder: ScalePlaybackOrder | undefined =
+      category === 'spider'
+        ? undefined
+        : isValidPlaybackOrder(stepObj.playbackOrder)
+          ? stepObj.playbackOrder
+          : 'linear';
+    const sequencePattern: ScaleSequencePattern | undefined =
+      playbackOrder === 'sequenced'
+        ? isValidSequencePattern(stepObj.sequencePattern)
+          ? stepObj.sequencePattern
+          : 'groups-of-3'
+        : undefined;
     const fingerPattern =
       category === 'spider'
         ? normalizeFingerPattern(
@@ -779,6 +913,8 @@ export function sanitizeRoutine(raw: unknown): PracticeRoutine | null {
       ...(fingerPattern ? { fingerPattern } : {}),
       ...(startFret !== undefined ? { startFret } : {}),
       direction,
+      ...(playbackOrder ? { playbackOrder } : {}),
+      ...(sequencePattern ? { sequencePattern } : {}),
       repeats,
       ...(notes ? { notes } : {}),
     });

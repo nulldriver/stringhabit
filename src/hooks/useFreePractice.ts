@@ -249,7 +249,7 @@ export function useFreePractice({
   );
 
   // Smoothly reset sequence when pattern config changes
-  const configKey = `${config.category}|${config.rootPc}|${config.fingerPattern.join(',')}|${config.startFret}|${config.direction}`;
+  const configKey = `${config.category}|${config.rootPc}|${config.fingerPattern.join(',')}|${config.startFret}|${config.direction}|${config.playbackOrder}|${config.sequencePattern}`;
   const prevConfigKeyRef = useRef(configKey);
   useEffect(() => {
     if (prevConfigKeyRef.current === configKey) return;

@@ -18,6 +18,8 @@ const BASE_CONFIG: FreePracticeConfig = {
   fingerPattern: [1, 4, 2, 3],
   startFret: 1,
   direction: 'asc',
+  playbackOrder: 'linear',
+  sequencePattern: 'groups-of-3',
 };
 
 function makeTick(beatIndex: number, isSubdivision = false, beatsPerBar = 4): MetronomeTick {

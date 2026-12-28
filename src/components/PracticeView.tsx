@@ -18,6 +18,7 @@ import {
   type PatternDirection,
   type PracticeRoutine,
   type RoutineSegment,
+  type ScaleSequencePattern,
 } from '../engine/patterns';
 import type { AccidentalStyle, FretNote } from '../engine/theory';
 import type { FreePracticeState } from '../hooks/useFreePractice';
@@ -229,16 +230,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
   const handleSelectCategory = (nextCat: PatternCategory) => {
     if (nextCat === freePracticeConfig.category) return;
-    let nextDirection = freePracticeConfig.direction;
-    if (nextCat === 'spider') {
-      nextDirection = 'asc';
-    } else if (freePracticeConfig.category === 'spider') {
-      nextDirection = 'asc-desc';
-    }
     onChangeFreePracticeConfig({
       ...freePracticeConfig,
       category: nextCat,
-      direction: nextDirection,
     });
   };
 
@@ -350,6 +344,38 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                   );
                 })}
               </div>
+
+              {freePracticeConfig.category !== 'spider' && (
+                <select
+                  value={
+                    freePracticeConfig.playbackOrder === 'sequenced'
+                      ? freePracticeConfig.sequencePattern
+                      : 'linear'
+                  }
+                  aria-label="Scale Playback Order"
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === 'linear') {
+                      onChangeFreePracticeConfig({
+                        ...freePracticeConfig,
+                        playbackOrder: 'linear',
+                      });
+                    } else {
+                      onChangeFreePracticeConfig({
+                        ...freePracticeConfig,
+                        playbackOrder: 'sequenced',
+                        sequencePattern: val as ScaleSequencePattern,
+                      });
+                    }
+                  }}
+                  className="bg-recessed text-ink-primary focus:border-cyan w-full max-w-[160px] min-w-0 cursor-pointer rounded-sm border border-white/12 px-2 py-1.25 text-[0.76rem] font-semibold outline-none hover:border-white/20 sm:w-auto"
+                >
+                  <option value="linear">Linear</option>
+                  <option value="groups-of-3">Seq: 3s (1-2-3)</option>
+                  <option value="groups-of-4">Seq: 4s (1-2-3-4)</option>
+                  <option value="thirds">Seq: Thirds (1-3)</option>
+                </select>
+              )}
             </div>
           ) : routines.length > 0 && activeRoutine ? (
             <div className="flex min-w-0 flex-wrap items-center gap-1.5 lg:flex-nowrap">
