@@ -21,6 +21,7 @@ describe('App Practice defaults', () => {
   it('defaults Accent Beat 1 off and Guide Tone on for the Practice screen', () => {
     render(<App initialView="practice" />);
 
+    fireEvent.click(screen.getByRole('button', { name: 'Practice Options' }));
     const accentBtn = screen.getByRole('button', { name: 'Accent Beat 1' });
     const countInBtn = screen.getByRole('button', { name: 'Count-in (1 Bar)' });
     const guideToneBtn = screen.getByRole('button', { name: 'Guide Tone' });
@@ -33,6 +34,7 @@ describe('App Practice defaults', () => {
   it('toggles Accent Beat 1 and Guide Tone independently from Metronome', () => {
     render(<App initialView="practice" />);
 
+    fireEvent.click(screen.getByRole('button', { name: 'Practice Options' }));
     const practiceAccentBtn = screen.getByRole('button', { name: 'Accent Beat 1' });
     const guideToneBtn = screen.getByRole('button', { name: 'Guide Tone' });
 
@@ -51,6 +53,7 @@ describe('App Practice defaults', () => {
   it('keeps Metronome Accent Beat 1 on by default independently of Practice', () => {
     render(<App initialView="practice" />);
 
+    fireEvent.click(screen.getByRole('button', { name: 'Practice Options' }));
     expect(screen.getByRole('button', { name: 'Accent Beat 1' }).getAttribute('aria-pressed')).toBe(
       'false',
     );

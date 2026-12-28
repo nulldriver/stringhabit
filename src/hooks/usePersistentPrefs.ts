@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { guitarAudio } from '../engine/audio';
+import {
+  DEFAULT_FREE_PRACTICE_CONFIG,
+  sanitizeFreePracticeConfig,
+  type FreePracticeConfig,
+} from '../engine/patterns';
 import type { AccidentalStyle, NoteFilter, TunerMode } from '../engine/theory';
 import {
   BPM_MAX,
@@ -9,6 +14,7 @@ import {
   RECALL_DELAY_PRESETS,
   isFretboardWoodId,
   type FretboardWoodId,
+  type PracticeMode,
   type QuizType,
   type SubdivisionValue,
   type TimeSignatureId,
@@ -34,6 +40,9 @@ export interface StringHabitPrefs {
   readonly metroSubdiv: SubdivisionValue;
   readonly metroAccentBeat1: boolean;
   readonly fretboardWood: FretboardWoodId;
+  readonly practiceMode: PracticeMode;
+  readonly freePractice: FreePracticeConfig;
+  readonly freePracticeLoop: boolean;
 }
 
 const DEFAULT_PREFS: StringHabitPrefs = {
@@ -52,6 +61,9 @@ const DEFAULT_PREFS: StringHabitPrefs = {
   metroSubdiv: 1,
   metroAccentBeat1: true,
   fretboardWood: DEFAULT_FRETBOARD_WOOD,
+  practiceMode: 'free',
+  freePractice: DEFAULT_FREE_PRACTICE_CONFIG,
+  freePracticeLoop: true,
 };
 
 function snapToNearestMs(value: number, allowed: readonly number[]): number {
@@ -136,6 +148,11 @@ function loadPrefs(): StringHabitPrefs {
       ? saved.fretboardWood
       : DEFAULT_PREFS.fretboardWood;
 
+    const practiceMode: PracticeMode = saved.practiceMode === 'routine' ? 'routine' : 'free';
+    const freePractice = sanitizeFreePracticeConfig(saved.freePractice);
+    const freePracticeLoop =
+      typeof saved.freePracticeLoop === 'boolean' ? saved.freePracticeLoop : true;
+
     return {
       selectedStrings: selectedStrings.length > 0 ? selectedStrings : [6],
       noteFilter,
@@ -152,6 +169,9 @@ function loadPrefs(): StringHabitPrefs {
       metroSubdiv,
       metroAccentBeat1: typeof saved.metroAccentBeat1 === 'boolean' ? saved.metroAccentBeat1 : true,
       fretboardWood,
+      practiceMode,
+      freePractice,
+      freePracticeLoop,
     };
   } catch {
     return DEFAULT_PREFS;

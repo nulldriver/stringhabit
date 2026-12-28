@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_FREE_PRACTICE_CONFIG,
   DEFAULT_MORNING_ROUTINE,
+  compileFreePracticeSegment,
   compileRoutineSegments,
+  createRoutineDraftFromFreePractice,
   estimateRoutineDurationSec,
   generateDefaultStepTitle,
+  sanitizeFreePracticeConfig,
   sanitizeRoutine,
   type PatternCategory,
   type PracticeRoutine,
@@ -360,5 +364,113 @@ describe('patterns engine', () => {
     expect(cleaned?.steps[2].sequencePattern).toBe('groups-of-3');
     expect(cleaned?.steps[3].playbackOrder).toBe('sequenced');
     expect(cleaned?.steps[3].sequencePattern).toBe('thirds');
+  });
+
+  it('compiles free practice segments for scales and spider warmups', () => {
+    const scaleSeg = compileFreePracticeSegment(DEFAULT_FREE_PRACTICE_CONFIG);
+    expect(scaleSeg.stepId).toBe('free-practice');
+    expect(scaleSeg.keyLabel).toBe('A Minor Pentatonic');
+    expect(scaleSeg.rootPc).toBe(9);
+    expect(scaleSeg.playbackOrder).toBe('linear');
+    expect(scaleSeg.sequence.length).toBe(23); // 12 asc + 11 desc
+
+    const seqScaleSeg = compileFreePracticeSegment({
+      ...DEFAULT_FREE_PRACTICE_CONFIG,
+      direction: 'asc',
+      playbackOrder: 'sequenced',
+      sequencePattern: 'groups-of-3',
+    });
+    expect(seqScaleSeg.playbackOrder).toBe('sequenced');
+    expect(seqScaleSeg.sequencePattern).toBe('groups-of-3');
+    expect(seqScaleSeg.sequence).toHaveLength(30); // (12 - 2) * 3
+
+    const spiderSeg = compileFreePracticeSegment({
+      category: 'spider',
+      rootPc: 0,
+      fingerPattern: [1, 3, 2, 4],
+      startFret: 5,
+      direction: 'asc',
+      playbackOrder: 'linear',
+      sequencePattern: 'groups-of-3',
+    });
+    expect(spiderSeg.rootPc).toBeNull();
+    expect(spiderSeg.keyLabel).toBe('Frets 1-3-2-4');
+    expect(spiderSeg.sequence).toHaveLength(24);
+    expect(spiderSeg.minFret).toBe(5);
+    expect(spiderSeg.maxFret).toBe(8);
+  });
+
+  it('sanitizes malformed or out-of-range free practice configs', () => {
+    expect(sanitizeFreePracticeConfig(null)).toEqual(DEFAULT_FREE_PRACTICE_CONFIG);
+
+    const cleanedScale = sanitizeFreePracticeConfig({
+      category: 'invalid',
+      rootPc: 14,
+      fingerPattern: [9, 9],
+      startFret: 99,
+      direction: 'bogus',
+      playbackOrder: 'bogus',
+      sequencePattern: 'bogus',
+    });
+    expect(cleanedScale).toEqual({
+      category: 'minor-pentatonic',
+      rootPc: 2,
+      fingerPattern: [1, 4, 2, 3],
+      startFret: 9,
+      direction: 'asc-desc',
+      playbackOrder: 'linear',
+      sequencePattern: 'groups-of-3',
+    });
+
+    const cleanedSpider = sanitizeFreePracticeConfig({
+      category: 'spider',
+      startFret: -4,
+      direction: 'bogus',
+    });
+    expect(cleanedSpider.category).toBe('spider');
+    expect(cleanedSpider.startFret).toBe(1);
+    expect(cleanedSpider.direction).toBe('asc-desc');
+  });
+
+  it('creates a valid routine draft from a free practice config and bpm', () => {
+    const scaleDraft = createRoutineDraftFromFreePractice(
+      {
+        category: 'major-3nps',
+        rootPc: 5,
+        fingerPattern: [1, 4, 2, 3],
+        startFret: 1,
+        direction: 'asc-desc',
+        playbackOrder: 'sequenced',
+        sequencePattern: 'thirds',
+      },
+      132,
+    );
+    expect(scaleDraft.id).toBe('free-practice-draft');
+    expect(scaleDraft.name).toBe('F Major (Ionian) 3NPS');
+    expect(scaleDraft.tempoLevels).toEqual([132]);
+    expect(scaleDraft.steps).toHaveLength(1);
+    expect(scaleDraft.steps[0].roots).toEqual([5]);
+    expect(scaleDraft.steps[0].playbackOrder).toBe('sequenced');
+    expect(scaleDraft.steps[0].sequencePattern).toBe('thirds');
+    expect(scaleDraft.steps[0].repeats).toBe(1);
+
+    const spiderDraft = createRoutineDraftFromFreePractice(
+      {
+        category: 'spider',
+        rootPc: 0,
+        fingerPattern: [1, 3, 2, 4],
+        startFret: 3,
+        direction: 'asc',
+        playbackOrder: 'linear',
+        sequencePattern: 'groups-of-3',
+      },
+      999,
+    );
+    expect(spiderDraft.name).toBe('Spider Warmup (1-3-2-4)');
+    expect(spiderDraft.tempoLevels).toEqual([220]);
+    expect(spiderDraft.steps[0].roots).toEqual([]);
+    expect(spiderDraft.steps[0].fingerPattern).toEqual([1, 3, 2, 4]);
+    expect(spiderDraft.steps[0].startFret).toBe(3);
+    expect(spiderDraft.steps[0].playbackOrder).toBeUndefined();
   });
 });

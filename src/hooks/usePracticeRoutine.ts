@@ -504,6 +504,27 @@ export function usePracticeRoutine({
     }
   }, [routineId, segments.length, routine?.tempoLevels.length, commit, onStopMetronome]);
 
+  // Recalculate count-in steps when time signature or subdivision changes mid count-in
+  const prevTimeSigRef = useRef(timeSignature);
+  const prevSubdivRef = useRef(subdivision);
+  useEffect(() => {
+    if (prevTimeSigRef.current === timeSignature && prevSubdivRef.current === subdivision) {
+      return;
+    }
+    prevTimeSigRef.current = timeSignature;
+    prevSubdivRef.current = subdivision;
+
+    const prev = stateRef.current;
+    if (prev.phase === 'count-in') {
+      commit({
+        ...prev,
+        countInBeat: 0,
+        countInRemainingSteps: TIME_SIGNATURE_MAP[timeSignature].beats * subdivision,
+      });
+      onStartMetronome();
+    }
+  }, [timeSignature, subdivision, commit, onStartMetronome]);
+
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (!document.hidden) return;

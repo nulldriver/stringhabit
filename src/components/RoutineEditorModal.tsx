@@ -24,6 +24,7 @@ import { PITCH_CLASSES, formatPitchClass, type AccidentalStyle } from '../engine
 export interface RoutineEditorModalProps {
   readonly open: boolean;
   readonly initialRoutine: PracticeRoutine | null;
+  readonly isEditingExisting?: boolean;
   readonly accidentalStyle: AccidentalStyle;
   readonly subdivision: SubdivisionValue;
   readonly beatsPerBar: number;
@@ -88,6 +89,7 @@ function createStepForCategory(category: PatternCategory): EditableStep {
 export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
   open,
   initialRoutine,
+  isEditingExisting,
   accidentalStyle,
   subdivision,
   beatsPerBar,
@@ -102,6 +104,8 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
   const [bpmInput, setBpmInput] = useState('120');
   const [steps, setSteps] = useState<EditableStep[]>([]);
 
+  const isEditing = isEditingExisting ?? Boolean(initialRoutine);
+
   useEffect(() => {
     if (!open) return;
     if (initialRoutine) {
@@ -113,7 +117,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
           ...step,
           roots: [...step.roots],
           ...(step.fingerPattern ? { fingerPattern: [...step.fingerPattern] } : {}),
-          customTitle: true,
+          customTitle: isEditing,
         })),
       );
     } else {
@@ -123,7 +127,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
       setSteps([createStepForCategory('spider')]);
     }
     setBpmInput('120');
-  }, [open, initialRoutine]);
+  }, [open, initialRoutine, isEditing]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -241,9 +245,9 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
     if (!canSave) return;
     onSave({
       ...draftRoutine,
-      id: initialRoutine?.id ?? createRoutineId('routine'),
+      id: isEditing && initialRoutine ? initialRoutine.id : createRoutineId('routine'),
       name: name.trim(),
-      isBuiltIn: initialRoutine?.isBuiltIn,
+      isBuiltIn: isEditing ? initialRoutine?.isBuiltIn : undefined,
     });
   };
 
@@ -254,7 +258,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
-      aria-label={initialRoutine ? 'Edit Practice Routine' : 'Create Practice Routine'}
+      aria-label={isEditing ? 'Edit Practice Routine' : 'Create Practice Routine'}
       className="app-dialog bg-surface text-ink-primary dark:bg-surface dark:text-ink-primary m-auto max-h-[90vh] w-[min(48rem,calc(100%-2rem))] overflow-y-auto rounded-lg border border-white/16 p-0 shadow-[0_24px_60px_rgba(0,0,0,0.65)] dark:border-white/16"
     >
       <form onSubmit={handleSave} className="flex flex-col">
@@ -262,7 +266,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
         <div className="bg-surface/95 sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-white/10 px-6 py-4 backdrop-blur-md">
           <div>
             <h2 className="m-0 text-[1.15rem] font-bold">
-              {initialRoutine ? 'Edit Practice Routine' : 'New Practice Routine'}
+              {isEditing ? 'Edit Practice Routine' : 'New Practice Routine'}
             </h2>
             <p className="text-ink-secondary m-0 mt-0.5 text-[0.8rem]">
               Choose your scales/patterns and ordered metronome tempo rounds.

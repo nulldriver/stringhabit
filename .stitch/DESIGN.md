@@ -1,5 +1,5 @@
 ---
-name: FretFlow
+name: StringHabit
 colors:
   background: '#0b0e14'
   on-background: '#f3f6fc'
@@ -36,6 +36,9 @@ colors:
   on-error: '#ffffff'
   error-container: '#2d1823'
   on-error-container: '#fecdd3'
+  violet: '#a78bfa'
+  on-violet: '#1e1b4b'
+  coral: '#f43f5e'
 typography:
   display-note:
     fontFamily: Inter
@@ -103,13 +106,13 @@ spacing:
   margin-desktop: 22px
 ---
 
-# Design System: FretFlow
+# Design System: StringHabit
 
 ## 1. Visual Theme & Atmosphere
 
-FretFlow embodies a **nocturnal recording-studio aesthetic**—a calm, focused, hardware-inspired workspace modeled after high-end guitar pedals, rack-mounted tuners, and digital audio workstations. Set against a deep obsidian-navy canvas illuminated by a subtle top-center ambient spotlight, every panel feels like anodized dark aluminum with razor-thin translucent borders and softly glowing LED indicators. The mood is disciplined, tactile, and distraction-free, engineered so a guitarist can glance up from their instrument in a dimly lit practice room and immediately read note names, fret positions, and tuning pitch without visual glare.
+StringHabit embodies a **nocturnal recording-studio aesthetic**—a calm, focused, hardware-inspired workspace modeled after high-end guitar pedals, rack-mounted tuners, and digital audio workstations. Set against a deep obsidian-navy canvas illuminated by a subtle top-center ambient spotlight, every panel feels like anodized dark aluminum with razor-thin translucent borders and softly glowing LED indicators. The mood is disciplined, tactile, and distraction-free, engineered so a guitarist can glance up from their instrument in a dimly lit practice room and immediately read note names, fret positions, and tuning pitch without visual glare.
 
-What gives FretFlow its unmistakable warmth and craft is the deliberate contrast between **cool slate digital precision** and **organic instrument materiality**. Floating at the center of the cool dark-navy UI is a rich rosewood-and-ebony 6-string guitar neck complete with subtle wood grain, an ivory bone nut, brushed nickel-silver fret wires, mother-of-pearl inlay dots, and bronze-wound bass strings. Rather than filling the screen with decorative chrome, the interface uses purposeful, color-coded luminous accents—Warm Tube Amber for active learning and focused strings, Electric Studio Cyan for recall prompts and microphone listening, Signal Emerald for in-tune lock and correct answers, and Alert Coral for pitch drift or wrong guesses—turning every state change into immediate, musical feedback.
+What gives StringHabit its unmistakable warmth and craft is the deliberate contrast between **cool slate digital precision** and **organic instrument materiality**. Floating at the center (or directly beneath the header bar in Practice mode) of the cool dark-navy UI is a selectable 6-string guitar neck (**Ebony**, **Rosewood**, **Pau Ferro**, **Roasted Maple**, or **Maple**) complete with subtle wood grain, an ivory bone nut, brushed nickel-silver fret wires, mother-of-pearl or dark-dot inlay markers, and bronze-wound bass strings. Rather than filling the screen with decorative chrome, the interface uses purposeful, color-coded luminous accents—Coral for Practice, Warm Tube Amber for Learn, Electric Studio Cyan for Test, Studio Violet for Tuner, and Signal Emerald for Metronome and active-play highlights—turning every state change into immediate, musical feedback.
 
 ---
 
@@ -138,11 +141,17 @@ Each accent color carries a distinct semantic identity across modes and companio
 - **High-Contrast Dark Inks (`#11151c`, `#062235`, `#052e16`)** — Used exclusively as button and puck text on top of bright Amber, Cyan, and Emerald gradients to guarantee effortless contrast.
 
 ### Functional States
-- **In-Tune Signal Emerald (`#10b981`, bright `#34d399`, tint `#a7f3d0`)** — Success and rhythm state (`--accent-emerald`). Powers the metronome Start button, normal beat pulses, correct quiz answers, the tuner's `±5¢` in-tune sweet spot, locked-in tuner badge/LEDs, and tuned-string indicator dots.
-- **Alert Rose Coral (`#f43f5e`, bright `#fb7185`, tint `#fecdd3`)** — Error and far-off-pitch state (`--accent-coral`). Highlights wrong quiz guesses, error feedback banners, microphone error messages, and far flat/sharp tuner warnings.
+- **Studio Violet (`#a78bfa`)** — Dedicated **Tuner** tab mode indicator accent, ensuring all five primary mode tabs have distinct semantic LED colors (**Practice** coral `#f43f5e`, **Learn** amber `#f59e0b`, **Test** cyan `#38bdf8`, **Tuner** violet `#a78bfa`, **Metronome** emerald `#10b981`).
+- **In-Tune Signal Emerald (`#10b981`, bright `#34d399`, tint `#a7f3d0`)** — Success, active-beat, and rhythm state (`--accent-emerald`). Powers the Practice and Metronome Start buttons, normal beat pulses, correct quiz answers, the tuner's `±5¢` in-tune sweet spot, locked-in tuner badge/LEDs, and tuned-string indicator dots.
+- **Alert Rose Coral (`#f43f5e`, bright `#fb7185`, tint `#fecdd3`)** — Practice mode tab dot, Delete actions, error, and far-off-pitch state (`--accent-coral`). Highlights wrong quiz guesses, error feedback banners, microphone error messages, and far flat/sharp tuner warnings.
 
 ### Instrument & Tactile Materiality (Fretboard)
-- **Rosewood Neck Gradient (`#2b1d16` → `#21150f` → `#1b110c`)** — Warm, dark organic wood grain (`--wood-dark`, `--wood-mid`, `--wood-highlight`) overlaid with subtle horizontal grain lines.
+- **Selectable Fretboard Wood Themes** — Configured in **Settings → Fretboard** via `data-wood`:
+  - **Ebony** (`#1b1d22` → `#131519` → `#0d0e11`) with subtle silver pearloid inlays.
+  - **Rosewood (default)** (`#2b1d16` → `#21150f` → `#1b110c`) with warm dark wood grain and pearloid inlays.
+  - **Pau Ferro** (`#5c3825` → `#4a2c1c` → `#3b2114`) with warm mid-brown grain and ivory inlays.
+  - **Roasted Maple** (`#8b5c34` → `#764c29` → `#613c1e`) with caramel grain and high-contrast string shadows.
+  - **Maple** (`#d1ab72` → `#c1965a` → `#ad8045`) with dark inlay dots and high-contrast fret wire/strings.
 - **Bone Ivory Nut (`#e8dec8`, gradient `#cfc3ab` → `#efe6d5` → `#b9ad96`)** — 9px tactile separator between the open-string zone and Fret 1 (`--nut-ivory`).
 - **Nickel-Silver Fret Wire (`#b6c0cf`, gradient `#6e7785` → `#e2e8f0` → `#58606e`)** — 3.5px metallic dividers marking frets 1 through 12 (`--fret-metal`).
 - **Wound Bronze & Steel Strings (`#e7d6be` → `#b59c7c` → `#63513d` wound; `#f1f5f9` → `#94a3b8` → `#475569` plain)** — Realistic string gauges that glow warm gold (`#fde68a` → `#f59e0b` → `#b45309`) when focused.
@@ -160,7 +169,7 @@ Each accent color carries a distinct semantic identity across modes and companio
 | Role | Font Family | Size | Weight | Line Height / Tracking | Usage |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Display Note Badge** | Inter | `1.52rem–1.65rem` (24–26px) | `800` (ExtraBold) | Tight (`-0.03em`) | Big note readout in Learn Mode, Quiz target badge, Tuner note badge |
-| **Brand & Section Heading** | Inter | `1.15rem` (18.4px) | `700–750` (Bold) | Tight (`-0.02em` / `-0.015em`) | Brand title (`FretFlow`), Quiz question heading, Dialog titles |
+| **Brand & Section Heading** | Inter | `1.15rem` (18.4px) | `700–750` (Bold) | Tight (`-0.02em` / `-0.015em`) | Brand title (`StringHabit`), Quiz question heading, Dialog titles |
 | **Readout Title** | Inter | `1.04rem` (16.6px) | `700` (Bold) | Default | Flash position title (`6th String · Fret 5`) |
 | **Primary Controls & Tabs** | Inter | `0.88rem–0.95rem` (14–15px) | `600–750` (SemiBold–Bold) | Default | Mode tabs, primary/secondary buttons, chromatic answer pad buttons |
 | **Body & Hints** | Inter | `0.80rem–0.90rem` (13–14.4px) | `400–550` (Regular–Medium) | Relaxed (`1.35–1.5`) | Utility buttons, hints, tips, status text, dialog copy |
@@ -195,8 +204,9 @@ Each accent color carries a distinct semantic identity across modes and companio
 - **Native Dialogs (`.app-dialog`)**: Centered modal (`max-width: 26rem`, `16px` radius, `20px` padding) with `--border-strong`, deep shadow (`0 16px 48px rgba(0,0,0,0.45)`), and a `rgba(0,0,0,0.65)` backdrop scrim.
 
 ### Navigation
-- **Mode Switcher (`.mode-tabs`)**: Recessed pill-well (`#0c1018`, `12px` radius, `4px` padding) housing `Learn Mode` and `Test Mode` tabs (`9px` radius). Each tab features an 8px glowing semantic dot (Amber for Learn, Cyan for Test). The active tab elevates to `--bg-surface-elevated` with a subtle top inner highlight (`inset 0 1px 0 rgba(255,255,255,0.08)`).
-- **Segmented Mini Controls (`.segmented-mini`)**: Compact recessed wells (`9px` radius, `3px` padding) for Note Set, Accidentals, Prompt Type, Tuning Mode, and Time Signature, with `6px` inner active buttons.
+- **Primary 5-Tab Mode Switcher (`TopBar`)**: Recessed pill-well (`#0d111a`, `11px` radius, `4px` padding) housing **Practice** (coral dot), **Learn** (amber dot), **Test** (cyan dot), **Tuner** (violet dot), and **Metronome** (emerald dot). The active tab elevates to `--bg-surface-elevated` (`#181f2e`) with a subtle top inner highlight (`inset 0 1px 0 rgba(255,255,255,0.07)`). On the right sit an icon-only **Sound On / Muted** speaker toggle and a **Settings** gear button opening the modal with collapsible **About StringHabit** and **Fretboard** wood-picker sections.
+- **Practice Mode Single-Row Toolbar**: Compact non-wrapping toolbar sitting directly beneath the fretboard in Practice mode. Left side houses the `[Free Practice | Routines]` segmented switch plus mode-specific inline controls (Pattern `<select>` + Direction segmented switch in Free Practice; Routine `<select>` + `+ New / Edit / Copy / Delete` in Routines). Right side holds **Save as Routine…** (Free Practice) and the **Practice Options** popover trigger (`4/4 · Quarter ▾`), which opens **upward** (`bottom-[calc(100%+8px)]`) over the fretboard with **Time Signature**, **Subdivision**, **Accent Beat 1**, **Count-in (1 Bar)**, and **Guide Tone** toggles.
+- **Segmented Mini Controls (`.segmented-mini`)**: Compact recessed wells (`9px` radius, `3px` padding) for Note Set, Accidentals, Prompt Type, Tuning Mode, Direction, and Time Signature, with `6px` inner active buttons.
 - **Floating Feedback Tab (`.feedback-tab`)**: Pinned vertically (`writing-mode: vertical-rl`) to the right viewport edge with an amber border and text; gracefully repositions inline horizontally at the bottom on mobile (`≤640px`) so it never obscures content.
 
 ### Inputs, Sliders & Forms
@@ -214,7 +224,12 @@ Each accent color carries a distinct semantic identity across modes and companio
 ## 5. Layout Principles
 
 ### Grid & Structure
-- **Centered Studio Rack Shell (`.app-shell`)**: Single vertical flex stack constrained to `max-width: 1320px`, centered with `16px 22px 28px` desktop padding and a disciplined `14px` vertical gap between decks.
+- **Centered Studio Rack Shell**: Single vertical flex stack constrained to `max-width: 1240px`, centered with `20px 24px 36px` desktop padding and a disciplined `12px–16px` vertical gap between decks.
+- **Practice Mode Above-the-Fold Stack (1440×900)**:
+  1. **TopBar** (5-tab navigation, speaker toggle, Settings gear).
+  2. **Hero: Beat-Synced Fretboard (`Frets 0–15/17`)** directly under the header bar, with **Peek Notes** on the bottom-left and the **Root note / Active beat / Start position** legend on the bottom-right (no cluttering header pills or helper text).
+  3. **Single-Row Practice Controls Toolbar** (`Mode`, inline Pattern/Direction or Routine selector/actions, `Save as Routine…`, and upward-opening **Practice Options** popover).
+  4. **Compact 2-Band Playback Deck**: Band 1 pairs the 12-key strip (or Spider presets/fingers/start fret, or Routine Tempo Rounds) with compact beat indicator pads; Band 2 combines Transport (`Start`/`Space`, `Restart`, `Loop On/Off` or `← Prev` / `Next →`) with the live BPM control (readout, `−5 / −1 / +1 / +5` steppers, **Tap Tempo**, slider, and tempo chips). Routines mode adds the **Routine Exercises** checklist underneath.
 - **Multi-Column Deck Grids**:
   - *Tuner Strip*: 3-column asymmetric grid (`minmax(215px, 0.78fr) minmax(320px, 1.35fr) minmax(300px, 1.05fr)`) prioritizing the center cents gauge.
   - *Learn Mode*: 2-column split (`minmax(290px, 0.95fr) minmax(340px, 1.35fr)`) pairing the readout card on the left with transport and detent sliders on the right.
@@ -250,7 +265,8 @@ Describe interfaces in this design system as a **dark studio hardware interface*
 - **Instrument Materials**: Rosewood Neck (`#2b1d16` to `#1b110c`), Ivory Nut (`#e8dec8`), Nickel-Silver Frets (`#b6c0cf`).
 
 ### Component Prompts
-- **Top Navigation & Companion Strip**: *"Design a dark recording-studio web app topbar on Midnight Slate (`#121722`) with a 1px subtle translucent border and 16px rounded corners. Left: minimalist amber-outlined fretboard icon and bold 'FretFlow' title in Inter. Center: recessed obsidian segmented pill (`#0c1018`) toggling between 'Learn Mode' (glowing amber dot) and 'Test Mode' (glowing cyan dot). Right: compact elevated slate (`#181f2e`) utility buttons for Tuner, Metronome, Peek Notes, Sound On, and Help, with tiny glowing status LEDs when active."*
+- **Top Navigation & Companion Strip**: *"Design a dark recording-studio web app topbar on Midnight Slate (`#121722`) with a 1px subtle translucent border and 16px rounded corners. Left: minimalist amber-outlined fretboard icon and bold 'StringHabit' title with mode pill tag in Inter. Center: recessed obsidian segmented pill (`#0d111a`) toggling between 'Practice' (coral dot), 'Learn' (amber dot), 'Test' (cyan dot), 'Tuner' (violet dot), and 'Metronome' (emerald dot). Right: compact icon-only Sound toggle (speaker) and Settings gear button."*
+- **Fretboard-First Practice Mode (1440×900)**: *"Place the 15-fret guitar neck card directly below the topbar with no redundant header pills; put the 'Peek Notes' button bottom-left and the 'Root note / Active beat / Start position' legend bottom-right. Beneath it sits a single-row dark slate toolbar holding a '[Free Practice | Routines]' switch, inline Pattern selector + Direction control, 'Save as Routine…', and an upward-opening Options popover ('4/4 · Quarter ▾'). Finish with a compact 2-band playback deck: Band 1 pairs the 12-key pill strip with 4 compact beat pads; Band 2 pairs 'Start (Space)', 'Restart', and 'Loop On' with an expanded live BPM readout, −5/−1/+1/+5 steppers, Tap Tempo, horizontal slider, and quick tempo chips (60–176)."*
 - **Interactive 6-String Fretboard Stage**: *"Create a horizontal 6-string guitar fretboard deck inside a Midnight Slate (`#121722`) card. Render a realistic dark rosewood neck (`#2b1d16` to `#1b110c`) with subtle horizontal grain, a 9px bone-ivory nut (`#e8dec8`), 12 realistically tapered frets separated by metallic nickel-silver wires (`#b6c0cf`), and subtle mother-of-pearl inlay dots at frets 3, 5, 7, 9, and double dots at 12. Highlight the focused string in warm glowing amber (`#f59e0b`) with a circular golden note puck (`F#`) while dimming inactive strings, flanked by top and bottom JetBrains Mono fret numbers."*
 - **Studio Chromatic Tuner Bar**: *"Design a collapsible 3-column studio guitar tuner strip in dark slate (`#181f2e` to `#121722`) with a thin cyan border. Left: cyan gradient 'Start Mic' CTA button with dark ink text and a slim horizontal mic input level bar. Center: recessed `#0c1018` cents gauge card showing a bold central note badge (`E2`), tabular monospace cents pill (`+2¢`), flanking `♭ FLAT` and `SHARP ♯` cues, and a horizontal tick-marked meter track with a dashed emerald `±5¢` sweet spot and glowing vertical needle. Right: Standard/Chromatic toggle and a 6-button row of open-string reference pads (`6E` to `1e`)."*
 

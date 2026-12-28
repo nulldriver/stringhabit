@@ -2,8 +2,19 @@
   "projectId": "5458473738645841598",
   "title": "FretFlow v2",
   "deviceType": "DESKTOP",
-  "Last Sync Time": "2026-12-21T01:36:00Z",
+  "Last Sync Time": "2026-12-27T16:08:43Z",
   "screens": [
+    {
+      "screenId": "node_15863163224034015351",
+      "title": "/practice",
+      "sourceScreen": "projects/5458473738645841598/screens/node_15863163224034015351",
+      "localFile": ".stitch/practice.html",
+      "deviceType": "DESKTOP",
+      "width": 390,
+      "height": 884,
+      "x": 2481,
+      "y": 2492
+    },
     {
       "screenId": "node_890128094190942964",
       "title": "FretFlow — Clickable Prototype (Clean & Intuitive)",

@@ -140,6 +140,25 @@ describe('RoutineFretboard', () => {
     expect(wireAfter).not.toBe(wireBefore);
   });
 
+  it('omits the pattern and fret-range pill badges from the fretboard header', () => {
+    renderBoard();
+    expect(screen.queryByText(cIonianSegment.keyLabel)).toBeNull();
+    expect(screen.queryByText(/^Frets?\s+\d+/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Peek Notes' })).toBeTruthy();
+  });
+
+  it('removes helper text and places Peek Notes before the legend in the bottom bar', () => {
+    renderBoard();
+    expect(screen.queryByText(/Click any fret to hear its pitch/)).toBeNull();
+    expect(screen.queryByText(/Notes highlight in beat with the metronome/)).toBeNull();
+
+    const peekBtn = screen.getByRole('button', { name: 'Peek Notes' });
+    const legendItem = screen.getByText('Root note');
+    expect(
+      peekBtn.compareDocumentPosition(legendItem) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('shows a Sequenced badge when playbackOrder is sequenced and hides it for linear', () => {
     const linearView = renderBoard({
       segment: { ...cIonianSegment, playbackOrder: 'linear' },
@@ -155,5 +174,60 @@ describe('RoutineFretboard', () => {
       },
     });
     expect(screen.getByText('Sequenced · Thirds')).toBeTruthy();
+  });
+
+  it('uses roving tabindex with arrow, Home, End navigation and Enter/Space activation', () => {
+    const onFretClick = vi.fn();
+    const { container } = renderBoard({ onFretClick });
+
+    const cells = Array.from(container.querySelectorAll('.fret-cell[role="button"]'));
+    expect(cells.length).toBeGreaterThan(1);
+    const tabZeroCells = cells.filter((c) => c.getAttribute('tabindex') === '0');
+    const tabNegCells = cells.filter((c) => c.getAttribute('tabindex') === '-1');
+    expect(tabZeroCells).toHaveLength(1);
+    expect(tabNegCells).toHaveLength(cells.length - 1);
+
+    const startCell = screen.getByLabelText('1st string, open');
+    expect(tabZeroCells[0]).toBe(startCell);
+    startCell.focus();
+
+    const rightNotCanceled = fireEvent.keyDown(startCell, { key: 'ArrowRight' });
+    expect(rightNotCanceled).toBe(false);
+    const s1f1 = screen.getByLabelText('1st string, fret 1');
+    expect(document.activeElement).toBe(s1f1);
+    expect(s1f1.getAttribute('tabindex')).toBe('0');
+    expect(startCell.getAttribute('tabindex')).toBe('-1');
+
+    const downNotCanceled = fireEvent.keyDown(s1f1, { key: 'ArrowDown' });
+    expect(downNotCanceled).toBe(false);
+    const s2f1 = screen.getByLabelText('2nd string, fret 1');
+    expect(document.activeElement).toBe(s2f1);
+    expect(s2f1.getAttribute('tabindex')).toBe('0');
+
+    const leftNotCanceled = fireEvent.keyDown(s2f1, { key: 'ArrowLeft' });
+    expect(leftNotCanceled).toBe(false);
+    const s2f0 = screen.getByLabelText('2nd string, open');
+    expect(document.activeElement).toBe(s2f0);
+
+    const upNotCanceled = fireEvent.keyDown(s2f0, { key: 'ArrowUp' });
+    expect(upNotCanceled).toBe(false);
+    expect(document.activeElement).toBe(startCell);
+
+    const endNotCanceled = fireEvent.keyDown(startCell, { key: 'End' });
+    expect(endNotCanceled).toBe(false);
+    const s1f15 = screen.getByLabelText('1st string, fret 15');
+    expect(document.activeElement).toBe(s1f15);
+
+    const homeNotCanceled = fireEvent.keyDown(s1f15, { key: 'Home' });
+    expect(homeNotCanceled).toBe(false);
+    expect(document.activeElement).toBe(startCell);
+
+    fireEvent.keyDown(startCell, { key: 'Enter' });
+    expect(onFretClick).toHaveBeenCalledTimes(1);
+    expect(onFretClick.mock.calls[0][0]).toMatchObject({ stringNumber: 1, fret: 0 });
+
+    fireEvent.keyDown(startCell, { key: ' ' });
+    expect(onFretClick).toHaveBeenCalledTimes(2);
+    expect(onFretClick.mock.calls[1][0]).toMatchObject({ stringNumber: 1, fret: 0 });
   });
 });

@@ -362,4 +362,51 @@ describe('usePracticeRoutine', () => {
     expect(result.current.state.phase).toBe('playing');
     expect(result.current.state.noteIndex).toBe(0);
   });
+
+  it('recalculates count-in remaining steps when time signature or subdivision changes mid count-in', () => {
+    const onStartMetronome = vi.fn();
+    const { result, rerender } = renderHook(
+      ({ timeSignature, subdivision }: { timeSignature: '4/4' | '3/4'; subdivision: 1 | 2 }) =>
+        usePracticeRoutine({
+          routine: MINI_ROUTINE,
+          accidentalStyle: 'sharp',
+          timeSignature,
+          subdivision,
+          countInEnabled: true,
+          guideToneEnabled: false,
+          onStartMetronome,
+          onStopMetronome: vi.fn(),
+          onRestartWithBpm: vi.fn(),
+          onSetBpm: vi.fn(),
+        }),
+      { initialProps: { timeSignature: '4/4' as '4/4' | '3/4', subdivision: 1 as 1 | 2 } },
+    );
+
+    act(() => {
+      result.current.start();
+      result.current.handleMetronomeTick(makeTick(0, false, 4));
+    });
+    expect(onStartMetronome).not.toHaveBeenCalled();
+    expect(result.current.state.phase).toBe('count-in');
+    expect(result.current.state.countInBeat).toBe(1);
+
+    rerender({ timeSignature: '3/4', subdivision: 2 });
+    expect(onStartMetronome).toHaveBeenCalledTimes(1);
+    expect(result.current.state.phase).toBe('count-in');
+    expect(result.current.state.countInBeat).toBe(0);
+    expect(result.current.state.countInRemainingSteps).toBe(6);
+
+    for (let step = 0; step < 6; step++) {
+      act(() => {
+        result.current.handleMetronomeTick(makeTick(Math.floor(step / 2), step % 2 !== 0, 3));
+      });
+      expect(result.current.state.phase).toBe('count-in');
+    }
+
+    act(() => {
+      result.current.handleMetronomeTick(makeTick(0, false, 3));
+    });
+    expect(result.current.state.phase).toBe('playing');
+    expect(result.current.state.noteIndex).toBe(0);
+  });
 });

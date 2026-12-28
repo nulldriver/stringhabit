@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { guitarAudio } from '../engine/audio';
+import { DEFAULT_FREE_PRACTICE_CONFIG } from '../engine/patterns';
 import { usePersistentPrefs } from './usePersistentPrefs';
 
 vi.mock('../engine/audio', () => ({
@@ -37,6 +38,9 @@ describe('usePersistentPrefs', () => {
       metroSubdiv: 1,
       metroAccentBeat1: true,
       fretboardWood: 'rosewood',
+      practiceMode: 'free',
+      freePractice: DEFAULT_FREE_PRACTICE_CONFIG,
+      freePracticeLoop: true,
     });
     expect(guitarAudio.setEnabled).toHaveBeenCalledWith(true);
   });
@@ -51,6 +55,17 @@ describe('usePersistentPrefs', () => {
         soundEnabled: false,
         metroBpm: 132,
         fretboardWood: 'maple',
+        practiceMode: 'routine',
+        freePracticeLoop: false,
+        freePractice: {
+          category: 'spider',
+          rootPc: 0,
+          fingerPattern: [1, 3, 2, 4],
+          startFret: 3,
+          direction: 'asc',
+          playbackOrder: 'linear',
+          sequencePattern: 'groups-of-3',
+        },
       });
     });
 
@@ -59,6 +74,10 @@ describe('usePersistentPrefs', () => {
     expect(result.current.prefs.soundEnabled).toBe(false);
     expect(result.current.prefs.metroBpm).toBe(132);
     expect(result.current.prefs.fretboardWood).toBe('maple');
+    expect(result.current.prefs.practiceMode).toBe('routine');
+    expect(result.current.prefs.freePracticeLoop).toBe(false);
+    expect(result.current.prefs.freePractice.category).toBe('spider');
+    expect(result.current.prefs.freePractice.fingerPattern).toEqual([1, 3, 2, 4]);
     expect(guitarAudio.setEnabled).toHaveBeenLastCalledWith(false);
 
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Record<string, unknown>;
@@ -67,6 +86,9 @@ describe('usePersistentPrefs', () => {
     expect(saved.soundEnabled).toBe(false);
     expect(saved.metroBpm).toBe(132);
     expect(saved.fretboardWood).toBe('maple');
+    expect(saved.practiceMode).toBe('routine');
+    expect(saved.freePracticeLoop).toBe(false);
+    expect((saved.freePractice as { startFret: number }).startFret).toBe(3);
   });
 
   it('sanitizes invalid, out-of-range, and legacy preference values', () => {
@@ -79,6 +101,9 @@ describe('usePersistentPrefs', () => {
         noteFilter: 'invalid',
         quizType: 'unknown',
         fretboardWood: 'plastic',
+        practiceMode: 'bogus',
+        freePracticeLoop: 'yes',
+        freePractice: { category: 'nope', startFret: 99, direction: 'sideways' },
       }),
     );
 
@@ -89,6 +114,11 @@ describe('usePersistentPrefs', () => {
     expect(result.current.prefs.noteFilter).toBe('all');
     expect(result.current.prefs.quizType).toBe('mixed');
     expect(result.current.prefs.fretboardWood).toBe('rosewood');
+    expect(result.current.prefs.practiceMode).toBe('free');
+    expect(result.current.prefs.freePracticeLoop).toBe(true);
+    expect(result.current.prefs.freePractice.category).toBe('minor-pentatonic');
+    expect(result.current.prefs.freePractice.startFret).toBe(9);
+    expect(result.current.prefs.freePractice.direction).toBe('asc-desc');
   });
 
   it('falls back to defaults when stored JSON is malformed', () => {
