@@ -189,6 +189,7 @@ describe('PracticeView', () => {
     });
 
     const trigger = screen.getByRole('button', { name: 'Practice Options' });
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByRole('dialog', { name: 'Practice Options' })).toBeNull();
 

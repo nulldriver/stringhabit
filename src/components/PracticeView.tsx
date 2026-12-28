@@ -457,7 +457,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               type="button"
               aria-label="Practice Options"
               aria-expanded={optionsOpen}
-              aria-haspopup="true"
+              aria-haspopup="dialog"
               onClick={() => setOptionsOpen((prev) => !prev)}
               className={`inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-[0.76rem] font-semibold whitespace-nowrap transition-all ${
                 optionsOpen
