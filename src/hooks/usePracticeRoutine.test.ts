@@ -364,6 +364,7 @@ describe('usePracticeRoutine', () => {
   });
 
   it('recalculates count-in remaining steps when time signature or subdivision changes mid count-in', () => {
+    const onStartMetronome = vi.fn();
     const { result, rerender } = renderHook(
       ({ timeSignature, subdivision }: { timeSignature: '4/4' | '3/4'; subdivision: 1 | 2 }) =>
         usePracticeRoutine({
@@ -373,7 +374,7 @@ describe('usePracticeRoutine', () => {
           subdivision,
           countInEnabled: true,
           guideToneEnabled: false,
-          onStartMetronome: vi.fn(),
+          onStartMetronome,
           onStopMetronome: vi.fn(),
           onRestartWithBpm: vi.fn(),
           onSetBpm: vi.fn(),
@@ -385,10 +386,12 @@ describe('usePracticeRoutine', () => {
       result.current.start();
       result.current.handleMetronomeTick(makeTick(0, false, 4));
     });
+    expect(onStartMetronome).not.toHaveBeenCalled();
     expect(result.current.state.phase).toBe('count-in');
     expect(result.current.state.countInBeat).toBe(1);
 
     rerender({ timeSignature: '3/4', subdivision: 2 });
+    expect(onStartMetronome).toHaveBeenCalledTimes(1);
     expect(result.current.state.phase).toBe('count-in');
     expect(result.current.state.countInBeat).toBe(0);
     expect(result.current.state.countInRemainingSteps).toBe(6);

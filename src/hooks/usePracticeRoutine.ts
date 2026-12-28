@@ -521,8 +521,9 @@ export function usePracticeRoutine({
         countInBeat: 0,
         countInRemainingSteps: TIME_SIGNATURE_MAP[timeSignature].beats * subdivision,
       });
+      onStartMetronome();
     }
-  }, [timeSignature, subdivision, commit]);
+  }, [timeSignature, subdivision, commit, onStartMetronome]);
 
   useEffect(() => {
     const handleVisibilityChange = () => {

@@ -212,6 +212,7 @@ describe('useFreePractice', () => {
   });
 
   it('recalculates count-in remaining steps when time signature or subdivision changes mid count-in', () => {
+    const onStartMetronome = vi.fn();
     const { result, rerender } = renderHook(
       ({ timeSignature, subdivision }: { timeSignature: '4/4' | '3/4'; subdivision: 1 | 2 }) =>
         useFreePractice({
@@ -223,7 +224,7 @@ describe('useFreePractice', () => {
           countInEnabled: true,
           guideToneEnabled: false,
           loopEnabled: true,
-          onStartMetronome: vi.fn(),
+          onStartMetronome,
           onStopMetronome: vi.fn(),
         }),
       { initialProps: { timeSignature: '4/4' as '4/4' | '3/4', subdivision: 1 as 1 | 2 } },
@@ -234,11 +235,13 @@ describe('useFreePractice', () => {
       result.current.handleMetronomeTick(makeTick(0, false, 4));
       result.current.handleMetronomeTick(makeTick(1, false, 4));
     });
+    expect(onStartMetronome).toHaveBeenCalledTimes(1);
     expect(result.current.state.phase).toBe('count-in');
     expect(result.current.state.countInBeat).toBe(2);
 
-    // Change to 3/4 eighth notes mid count-in -> 6 fresh count-in steps
+    // Change to 3/4 eighth notes mid count-in -> 6 fresh count-in steps & metronome restart
     rerender({ timeSignature: '3/4', subdivision: 2 });
+    expect(onStartMetronome).toHaveBeenCalledTimes(2);
     expect(result.current.state.phase).toBe('count-in');
     expect(result.current.state.countInBeat).toBe(0);
     expect(result.current.state.countInRemainingSteps).toBe(6);
