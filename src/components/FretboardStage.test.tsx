@@ -1,6 +1,7 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { getNoteAt } from '../engine/theory';
+import type { QuizQuestion } from '../hooks/useQuiz';
 import { FretboardStage, type FretboardStageProps } from './FretboardStage';
 
 function renderStage(overrides: Partial<FretboardStageProps> = {}) {
@@ -20,6 +21,8 @@ function renderStage(overrides: Partial<FretboardStageProps> = {}) {
     pluckSeq: 0,
     onToggleString: vi.fn(),
     onSelectAllStrings: vi.fn(),
+    onTogglePeek: vi.fn(),
+    onToggleShowFretNumbers: vi.fn(),
     onFretClick: vi.fn(),
     ...overrides,
   };
@@ -151,24 +154,200 @@ describe('FretboardStage wood styling', () => {
   });
 });
 
-describe('FretboardStage fret numbers visibility', () => {
-  it('hides fret numbers by default and shows them when showFretNumbers is true while keeping All 6 and string toggles', () => {
-    const hidden = renderStage({ showFretNumbers: false });
-    const hiddenHeader = hidden.container.querySelector('.fret-grid-template');
-    expect(hiddenHeader?.textContent).toContain('All 6');
-    expect(hiddenHeader?.textContent).not.toContain('0');
-    expect(hiddenHeader?.textContent).not.toContain('7');
-    expect(hiddenHeader?.textContent).not.toContain('12');
-    expect(hidden.getByRole('button', { name: 'All 6' })).toBeTruthy();
+describe('FretboardStage chrome, bottom bar, and fret numbers visibility', () => {
+  it('omits the Focusing badge and stage helper text', () => {
+    renderStage({ mode: 'learn', selectedStrings: [6] });
+    expect(screen.queryByText(/Focusing:/)).toBeNull();
+    expect(screen.queryByText(/Click string numbers/)).toBeNull();
+    expect(screen.queryByText(/Identify the prompted note/)).toBeNull();
+  });
+
+  it('collapses the fret numbers header row completely when hidden and renders All 6, Peek Notes, Show Fret Numbers, and legend in order in Learn mode', () => {
+    const onTogglePeek = vi.fn();
+    const onToggleShowFretNumbers = vi.fn();
+    const hidden = renderStage({
+      mode: 'learn',
+      showFretNumbers: false,
+      onTogglePeek,
+      onToggleShowFretNumbers,
+    });
+
+    expect(screen.queryByText('0')).toBeNull();
+    expect(screen.queryByText('7')).toBeNull();
+    expect(screen.queryByText('12')).toBeNull();
+
+    const all6Btn = hidden.getByRole('button', { name: 'All 6' });
+    const peekBtn = hidden.getByRole('button', { name: 'Peek Notes' });
+    const showBtn = hidden.getByRole('button', { name: 'Show Fret Numbers' });
+    const legendItem = hidden.getByText('Active note');
+
+    expect(
+      all6Btn.compareDocumentPosition(peekBtn) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      peekBtn.compareDocumentPosition(showBtn) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      showBtn.compareDocumentPosition(legendItem) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.click(peekBtn);
+    expect(onTogglePeek).toHaveBeenCalledTimes(1);
+    fireEvent.click(showBtn);
+    expect(onToggleShowFretNumbers).toHaveBeenCalledTimes(1);
+
     for (const n of ['1', '2', '3', '4', '5', '6']) {
       expect(hidden.getByRole('button', { name: n })).toBeTruthy();
     }
     hidden.unmount();
 
-    const shown = renderStage({ showFretNumbers: true });
-    const shownHeader = shown.container.querySelector('.fret-grid-template');
-    expect(shownHeader?.textContent).toContain('0');
-    expect(shownHeader?.textContent).toContain('12');
+    const shown = renderStage({ mode: 'learn', showFretNumbers: true });
+    expect(screen.getByText('0')).toBeTruthy();
+    expect(screen.getByText('12')).toBeTruthy();
     expect(shown.getByRole('button', { name: 'All 6' })).toBeTruthy();
+  });
+
+  it('hides Peek Notes in Test mode while keeping All 6, Show Fret Numbers, and the Test legend', () => {
+    renderStage({ mode: 'test', showFretNumbers: false });
+
+    expect(screen.queryByRole('button', { name: /Peek Notes/i })).toBeNull();
+
+    const all6Btn = screen.getByRole('button', { name: 'All 6' });
+    const showBtn = screen.getByRole('button', { name: 'Show Fret Numbers' });
+    const targetLegend = screen.getByText('Target (?)');
+    const correctLegend = screen.getByText('Correct');
+    const wrongLegend = screen.getByText('Wrong');
+
+    expect(
+      all6Btn.compareDocumentPosition(showBtn) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      showBtn.compareDocumentPosition(targetLegend) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(correctLegend).toBeTruthy();
+    expect(wrongLegend).toBeTruthy();
+  });
+});
+
+describe('FretboardStage focus preservation and roving tabindex', () => {
+  it('keeps the fret cell mounted and focused while re-keying only the string wire on pluck', () => {
+    const props: FretboardStageProps = {
+      mode: 'learn',
+      selectedStrings: [6],
+      noteFilter: 'all',
+      accidentalStyle: 'sharp',
+      fretboardWood: 'rosewood',
+      showFretNumbers: false,
+      peekNotes: false,
+      learnRunning: false,
+      learnPhase: 'idle',
+      learnActiveNote: null,
+      quizQuestion: null,
+      pluckedStringNumber: null,
+      pluckSeq: 0,
+      onToggleString: vi.fn(),
+      onSelectAllStrings: vi.fn(),
+      onTogglePeek: vi.fn(),
+      onToggleShowFretNumbers: vi.fn(),
+      onFretClick: vi.fn(),
+    };
+
+    const { container, rerender, getByLabelText } = render(<FretboardStage {...props} />);
+    const cellBefore = getByLabelText('6th string, fret 5');
+    cellBefore.focus();
+    expect(document.activeElement).toBe(cellBefore);
+    const wireBefore = container.querySelectorAll('.string-wire')[5];
+
+    rerender(<FretboardStage {...props} pluckedStringNumber={6} pluckSeq={1} />);
+
+    const cellAfter = getByLabelText('6th string, fret 5');
+    const wireAfter = container.querySelectorAll('.string-wire')[5];
+    expect(cellAfter).toBe(cellBefore);
+    expect(document.activeElement).toBe(cellBefore);
+    expect(wireAfter).not.toBe(wireBefore);
+  });
+
+  it('uses roving tabindex with arrow, Home, End navigation and Enter/Space activation in Learn mode', () => {
+    const onFretClick = vi.fn();
+    const { container } = renderStage({ mode: 'learn', onFretClick });
+
+    const cells = Array.from(container.querySelectorAll('.fret-cell[role="button"]'));
+    const tabZeroCells = cells.filter((c) => c.getAttribute('tabindex') === '0');
+    const tabNegCells = cells.filter((c) => c.getAttribute('tabindex') === '-1');
+    expect(tabZeroCells).toHaveLength(1);
+    expect(tabNegCells).toHaveLength(cells.length - 1);
+
+    const startCell = screen.getByLabelText('1st string, open');
+    expect(tabZeroCells[0]).toBe(startCell);
+    startCell.focus();
+
+    expect(fireEvent.keyDown(startCell, { key: 'ArrowRight' })).toBe(false);
+    const s1f1 = screen.getByLabelText('1st string, fret 1');
+    expect(document.activeElement).toBe(s1f1);
+    expect(s1f1.getAttribute('tabindex')).toBe('0');
+    expect(startCell.getAttribute('tabindex')).toBe('-1');
+
+    expect(fireEvent.keyDown(s1f1, { key: 'ArrowDown' })).toBe(false);
+    const s2f1 = screen.getByLabelText('2nd string, fret 1');
+    expect(document.activeElement).toBe(s2f1);
+
+    expect(fireEvent.keyDown(s2f1, { key: 'ArrowLeft' })).toBe(false);
+    const s2f0 = screen.getByLabelText('2nd string, open');
+    expect(document.activeElement).toBe(s2f0);
+
+    expect(fireEvent.keyDown(s2f0, { key: 'ArrowUp' })).toBe(false);
+    expect(document.activeElement).toBe(startCell);
+
+    expect(fireEvent.keyDown(startCell, { key: 'End' })).toBe(false);
+    const s1f12 = screen.getByLabelText('1st string, fret 12');
+    expect(document.activeElement).toBe(s1f12);
+
+    expect(fireEvent.keyDown(s1f12, { key: 'Home' })).toBe(false);
+    expect(document.activeElement).toBe(startCell);
+
+    fireEvent.keyDown(startCell, { key: 'Enter' });
+    expect(onFretClick).toHaveBeenCalledTimes(1);
+    expect(onFretClick.mock.calls[0][0]).toMatchObject({ stringNumber: 1, fret: 0 });
+
+    fireEvent.keyDown(startCell, { key: ' ' });
+    expect(onFretClick).toHaveBeenCalledTimes(2);
+  });
+
+  it('places tabIndex=0 on the active quiz string in Test note-to-fret mode and restricts arrow movement to that string', () => {
+    const targetNote = getNoteAt(4, 7)!;
+    const quizQuestion: QuizQuestion = {
+      note: targetNote,
+      direction: 'note-to-fret',
+      validFrets: [7],
+      answered: false,
+      wasCorrect: false,
+      userGuess: null,
+      feedbackMessage: null,
+    };
+    const onFretClick = vi.fn();
+    const { container } = renderStage({ mode: 'test', quizQuestion, onFretClick });
+
+    const cells = Array.from(container.querySelectorAll('.fret-cell[role="button"]'));
+    expect(cells).toHaveLength(13); // 0..12 on 4th string only
+    const tabZeroCells = cells.filter((c) => c.getAttribute('tabindex') === '0');
+    expect(tabZeroCells).toHaveLength(1);
+    expect(tabZeroCells[0]).toBe(screen.getByLabelText('4th string, open'));
+
+    const s4f0 = tabZeroCells[0] as HTMLElement;
+    s4f0.focus();
+    fireEvent.keyDown(s4f0, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(s4f0);
+    fireEvent.keyDown(s4f0, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(s4f0);
+
+    fireEvent.keyDown(s4f0, { key: 'End' });
+    const s4f12 = screen.getByLabelText('4th string, fret 12');
+    expect(document.activeElement).toBe(s4f12);
+
+    fireEvent.keyDown(s4f12, { key: 'Home' });
+    expect(document.activeElement).toBe(s4f0);
+
+    fireEvent.keyDown(s4f0, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(screen.getByLabelText('4th string, fret 1'));
   });
 });

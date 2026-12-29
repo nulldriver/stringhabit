@@ -1,5 +1,5 @@
 import React from 'react';
-import { ALL_FRET_NUMBERS, QUIZ_TYPE_OPTIONS, type QuizType } from '../data/presets';
+import { ALL_FRET_NUMBERS } from '../data/presets';
 import {
   PITCH_CLASSES,
   formatNote,
@@ -8,37 +8,27 @@ import {
   type AccidentalStyle,
   type NoteFilter,
 } from '../engine/theory';
-import type { QuizQuestion, QuizStats } from '../hooks/useQuiz';
+import type { QuizQuestion } from '../hooks/useQuiz';
 
 export interface TestDeckProps {
-  readonly quizType: QuizType;
   readonly question: QuizQuestion | null;
-  readonly stats: QuizStats;
   readonly noteFilter: NoteFilter;
   readonly accidentalStyle: AccidentalStyle;
-  readonly onChangeQuizType: (qtype: QuizType) => void;
   readonly onSubmitNote: (pc: number) => void;
   readonly onSubmitFret: (fret: number) => void;
   readonly onReplayTone: () => void;
   readonly onNextQuestion: () => void;
-  readonly onResetStats: () => void;
 }
 
 export const TestDeck: React.FC<TestDeckProps> = ({
-  quizType,
   question,
-  stats,
   noteFilter,
   accidentalStyle,
-  onChangeQuizType,
   onSubmitNote,
   onSubmitFret,
   onReplayTone,
   onNextQuestion,
-  onResetStats,
 }) => {
-  const accuracyText = stats.total > 0 ? `${Math.round((stats.score / stats.total) * 100)}%` : '—';
-
   const naturals = PITCH_CLASSES.filter((p) => p.isNatural);
   const accidentals = PITCH_CLASSES.filter((p) => !p.isNatural);
 
@@ -65,213 +55,173 @@ export const TestDeck: React.FC<TestDeckProps> = ({
     }
   }
 
+  const isAnswered = Boolean(question?.answered);
+  const isCorrect = Boolean(question?.answered && question.wasCorrect);
+
   return (
     <section
-      className="bg-surface dark:bg-surface rounded-lg border border-white/8 p-5 dark:border-white/8"
+      className="bg-surface dark:bg-surface flex flex-col gap-3 rounded-lg border border-white/8 px-4 py-3.5 shadow-[0_14px_40px_rgba(0,0,0,0.32)] transition-all dark:border-white/8"
       aria-label="Test Mode"
     >
-      {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3.5 border-b border-white/8 pb-3.5 dark:border-white/8">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-ink-muted dark:text-ink-muted text-[0.73rem] font-semibold tracking-[0.02em]">
-            Prompt
-          </span>
+      {/* Band 1: Compact Prompt / Inline Feedback Arena */}
+      <div
+        className={`flex flex-wrap items-center justify-between gap-3 rounded-md border px-3.5 py-2.5 transition-all ${
+          isAnswered
+            ? isCorrect
+              ? 'border-emerald/45 bg-emerald/12 dark:border-emerald/45 dark:bg-emerald/12'
+              : 'border-coral/45 bg-coral/12 dark:border-coral/45 dark:bg-coral/12'
+            : 'bg-recessed dark:bg-recessed border-white/8 dark:border-white/8'
+        }`}
+      >
+        <div className="flex min-w-0 basis-full items-center gap-3 sm:flex-1 sm:basis-0">
           <div
-            className="bg-recessed dark:bg-recessed inline-flex gap-0.5 rounded-sm border border-white/8 p-[3px] dark:border-white/8"
-            role="group"
-            aria-label="Quiz Prompt Type"
+            className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] border font-mono text-[1.15rem] font-extrabold transition-all ${
+              isAnswered
+                ? isCorrect
+                  ? 'border-emerald bg-emerald/20 text-emerald dark:border-emerald dark:text-emerald'
+                  : 'border-coral bg-coral/20 text-coral dark:border-coral dark:text-coral'
+                : 'border-cyan bg-cyan/18 text-ink-primary dark:border-cyan dark:bg-cyan/18 dark:text-ink-primary'
+            }`}
           >
-            {QUIZ_TYPE_OPTIONS.map((opt) => {
-              const active = quizType === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => onChangeQuizType(opt.value)}
-                  className={`rounded-[6px] px-2.5 py-1 text-[0.78rem] font-semibold whitespace-nowrap transition-all ${
-                    active
-                      ? 'bg-elevated text-ink-primary dark:bg-elevated dark:text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-                      : 'text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary bg-transparent'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
+            {badgeLabel}
           </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="bg-recessed dark:bg-recessed flex items-baseline gap-1.75 rounded-[9px] border border-white/8 px-3 py-1.5 dark:border-white/8">
-            <span className="text-ink-muted dark:text-ink-muted text-[0.7rem] font-semibold tracking-[0.05em] uppercase">
-              Score
-            </span>
-            <span className="text-ink-primary dark:text-ink-primary font-mono text-[0.88rem] font-bold">
-              {stats.score} / {stats.total}
-            </span>
-          </div>
-          <div className="bg-recessed dark:bg-recessed flex items-baseline gap-1.75 rounded-[9px] border border-white/8 px-3 py-1.5 dark:border-white/8">
-            <span className="text-ink-muted dark:text-ink-muted text-[0.7rem] font-semibold tracking-[0.05em] uppercase">
-              Accuracy
-            </span>
-            <span className="text-ink-primary dark:text-ink-primary font-mono text-[0.88rem] font-bold">
-              {accuracyText}
-            </span>
-          </div>
-          <div className="bg-recessed dark:bg-recessed flex items-baseline gap-1.75 rounded-[9px] border border-white/8 px-3 py-1.5 dark:border-white/8">
-            <span className="text-ink-muted dark:text-ink-muted text-[0.7rem] font-semibold tracking-[0.05em] uppercase">
-              Streak
-            </span>
-            <span className="text-ink-primary dark:text-ink-primary font-mono text-[0.88rem] font-bold">
-              {stats.streak}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={onResetStats}
-            className="text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary rounded-sm bg-transparent px-3 py-1.75 text-[0.8rem] font-semibold transition-colors hover:bg-white/6"
-          >
-            Reset
-          </button>
-        </div>
-      </div>
-
-      {/* Quiz Arena */}
-      <div className="mt-4 flex flex-col gap-3.5">
-        <div className="bg-recessed dark:bg-recessed flex flex-wrap items-center justify-between gap-4 rounded-md border border-white/8 px-4.5 py-4 dark:border-white/8">
-          <div className="flex items-center gap-4">
-            <div
-              className={`grid h-[76px] w-[76px] shrink-0 place-items-center rounded-[16px] border-[1.5px] text-[1.8rem] font-extrabold tracking-[-0.03em] transition-all ${
-                question?.answered
-                  ? question.wasCorrect
-                    ? 'border-emerald bg-emerald/20 text-emerald dark:border-emerald dark:text-emerald'
-                    : 'border-coral bg-coral/20 text-coral dark:border-coral dark:text-coral'
-                  : 'border-cyan from-cyan/20 to-cyan/6 text-ink-primary dark:border-cyan dark:text-ink-primary bg-gradient-to-br'
+          <div className="min-w-0 flex-1">
+            <span
+              className={`text-[0.68rem] font-bold tracking-[0.07em] uppercase ${
+                isAnswered
+                  ? isCorrect
+                    ? 'text-emerald dark:text-emerald'
+                    : 'text-coral dark:text-coral'
+                  : 'text-cyan dark:text-cyan'
               }`}
             >
-              {badgeLabel}
-            </div>
-            <div>
-              <span className="text-cyan dark:text-cyan text-[0.72rem] font-bold tracking-[0.08em] uppercase">
-                {directionTag}
-              </span>
-              <h2 className="text-ink-primary dark:text-ink-primary my-1 text-[1.12rem] font-bold tracking-[-0.015em]">
+              {isAnswered ? (isCorrect ? 'Correct' : 'Not Quite') : directionTag}
+            </span>
+
+            {isAnswered && question?.feedbackMessage ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className={`mt-0.5 text-[0.94rem] leading-snug font-bold ${
+                  isCorrect ? 'text-emerald dark:text-emerald' : 'text-coral dark:text-coral'
+                }`}
+              >
+                {question.feedbackMessage}
+              </div>
+            ) : (
+              <h2 className="text-ink-primary dark:text-ink-primary m-0 mt-0.5 text-[0.96rem] leading-snug font-bold tracking-[-0.01em]">
                 {heading}
               </h2>
-              <p className="text-ink-secondary dark:text-ink-secondary m-0 text-[0.82rem]">
-                {subHint}
-              </p>
-            </div>
-          </div>
+            )}
 
-          <div className="flex items-center gap-2">
+            <p className="text-ink-secondary dark:text-ink-secondary m-0 mt-0.5 text-[0.75rem]">
+              {isAnswered ? 'Press Enter or click Next to continue.' : subHint}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex max-w-full flex-wrap items-center gap-1.5 sm:shrink-0">
+          <button
+            type="button"
+            disabled={!question}
+            onClick={onReplayTone}
+            className="bg-elevated text-ink-primary hover:bg-hover dark:bg-elevated dark:text-ink-primary dark:hover:bg-hover rounded-[8px] border border-white/14 px-3 py-1.75 text-[0.78rem] font-semibold transition-all hover:border-white/28 dark:border-white/14"
+          >
+            ♪ Hear Pitch
+          </button>
+
+          {isAnswered ? (
             <button
               type="button"
-              disabled={!question}
-              onClick={onReplayTone}
-              className="bg-elevated text-ink-primary hover:bg-hover dark:bg-elevated dark:text-ink-primary dark:hover:bg-hover rounded-sm border border-white/16 px-3 py-1.75 text-[0.8rem] font-semibold transition-all hover:border-white/28 dark:border-white/16"
+              onClick={onNextQuestion}
+              className="bg-elevated text-ink-primary hover:bg-hover dark:bg-elevated dark:text-ink-primary dark:hover:bg-hover inline-flex items-center gap-1.5 rounded-[8px] border border-white/22 px-3.5 py-1.75 text-[0.78rem] font-bold transition-all hover:border-white/36 dark:border-white/22"
             >
-              ♪ Hear Pitch
+              <span>Next →</span>
+              <kbd className="rounded-[5px] bg-white/10 px-1.5 py-0.5 font-mono text-[0.65rem] font-semibold">
+                Enter
+              </kbd>
             </button>
+          ) : (
             <button
               type="button"
               disabled={!question}
               onClick={onNextQuestion}
-              className="text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary rounded-sm bg-transparent px-3 py-1.75 text-[0.8rem] font-semibold transition-colors hover:bg-white/6"
+              className="bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary rounded-[8px] border border-white/12 px-3 py-1.75 text-[0.78rem] font-semibold transition-colors hover:border-white/24 dark:border-white/12"
             >
               Skip →
             </button>
-          </div>
+          )}
         </div>
-
-        {/* Feedback Banner */}
-        {question?.answered && question.feedbackMessage && (
-          <div
-            role="status"
-            className={`flex flex-wrap items-center justify-between gap-3 rounded-[10px] border px-4 py-2.5 text-[0.88rem] font-semibold ${
-              question.wasCorrect
-                ? 'border-emerald/42 bg-emerald/14 text-emerald dark:border-emerald/42 dark:bg-emerald/14 dark:text-emerald'
-                : 'border-coral/42 bg-coral/14 text-coral dark:border-coral/42 dark:bg-coral/14 dark:text-coral'
-            }`}
-          >
-            <span>{question.feedbackMessage}</span>
-            <button
-              type="button"
-              onClick={onNextQuestion}
-              className="bg-elevated text-ink-primary hover:bg-hover dark:bg-elevated dark:text-ink-primary dark:hover:bg-hover rounded-sm border border-white/16 px-3 py-1.75 text-[0.8rem] font-semibold transition-all hover:border-white/28 dark:border-white/16"
-            >
-              Next →
-            </button>
-          </div>
-        )}
-
-        {/* Answer Pad: Notes */}
-        {question?.direction === 'fret-to-note' && (
-          <div className="flex flex-col gap-2">
-            {[naturals, accidentals].map((row, rowIdx) => (
-              <div key={rowIdx} className="flex flex-wrap gap-2">
-                {row.map((pitch) => {
-                  const disabledByFilter =
-                    (noteFilter === 'naturals' && !pitch.isNatural) ||
-                    (noteFilter === 'accidentals' && pitch.isNatural);
-                  const isCorrectChoice = question.answered && pitch.pc === question.note.pc;
-                  const isWrongChoice =
-                    question.answered && !question.wasCorrect && pitch.pc === question.userGuess;
-
-                  return (
-                    <button
-                      key={pitch.pc}
-                      type="button"
-                      disabled={disabledByFilter || question.answered}
-                      onClick={() => onSubmitNote(pitch.pc)}
-                      className={`min-w-[68px] rounded-[9px] border px-3.5 py-2.5 text-[0.92rem] font-bold transition-all ${
-                        isCorrectChoice
-                          ? 'border-emerald bg-emerald/22 text-ink-primary dark:border-emerald dark:bg-emerald/22'
-                          : isWrongChoice
-                            ? 'border-coral bg-coral/22 text-ink-primary dark:border-coral dark:bg-coral/22'
-                            : pitch.isNatural
-                              ? 'bg-elevated text-ink-primary hover:border-cyan hover:bg-hover dark:bg-elevated dark:text-ink-primary border-white/16 hover:-translate-y-px dark:border-white/16'
-                              : 'bg-surface text-ink-secondary hover:border-cyan hover:bg-hover hover:text-ink-primary dark:bg-surface dark:text-ink-secondary border-white/11 hover:-translate-y-px dark:border-white/11'
-                      }`}
-                    >
-                      {formatPitchClass(pitch.pc, accidentalStyle)}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Answer Pad: Frets */}
-        {question?.direction === 'note-to-fret' && (
-          <div className="flex flex-wrap gap-2">
-            {ALL_FRET_NUMBERS.map((fret) => {
-              const isValidChoice = question.answered && question.validFrets.includes(fret);
-              const isWrongChoice =
-                question.answered && !question.wasCorrect && fret === question.userGuess;
-
-              return (
-                <button
-                  key={fret}
-                  type="button"
-                  disabled={question.answered}
-                  onClick={() => onSubmitFret(fret)}
-                  className={`min-w-[68px] rounded-[9px] border px-3.5 py-2.5 text-[0.92rem] font-bold transition-all ${
-                    isValidChoice
-                      ? 'border-emerald bg-emerald/22 text-ink-primary dark:border-emerald dark:bg-emerald/22'
-                      : isWrongChoice
-                        ? 'border-coral bg-coral/22 text-ink-primary dark:border-coral dark:bg-coral/22'
-                        : 'bg-elevated text-ink-primary hover:border-cyan hover:bg-hover dark:bg-elevated dark:text-ink-primary border-white/16 hover:-translate-y-px dark:border-white/16'
-                  }`}
-                >
-                  {fret === 0 ? 'Open (0)' : fret}
-                </button>
-              );
-            })}
-          </div>
-        )}
       </div>
+
+      {/* Band 2: Compact Answer Pad */}
+      {question && (
+        <div className="border-t border-white/8 pt-3 dark:border-white/8">
+          {question.direction === 'fret-to-note' ? (
+            <div className="flex flex-col gap-1.5">
+              {[naturals, accidentals].map((row, rowIdx) => (
+                <div key={rowIdx} className="flex flex-wrap gap-1.5">
+                  {row.map((pitch) => {
+                    const disabledByFilter =
+                      (noteFilter === 'naturals' && !pitch.isNatural) ||
+                      (noteFilter === 'accidentals' && pitch.isNatural);
+                    const isCorrectChoice = question.answered && pitch.pc === question.note.pc;
+                    const isWrongChoice =
+                      question.answered && !question.wasCorrect && pitch.pc === question.userGuess;
+
+                    return (
+                      <button
+                        key={pitch.pc}
+                        type="button"
+                        disabled={disabledByFilter || question.answered}
+                        onClick={() => onSubmitNote(pitch.pc)}
+                        className={`min-w-[62px] rounded-[8px] border px-3 py-2 text-[0.86rem] font-bold transition-all ${
+                          isCorrectChoice
+                            ? 'border-emerald bg-emerald/22 text-ink-primary dark:border-emerald dark:bg-emerald/22'
+                            : isWrongChoice
+                              ? 'border-coral bg-coral/22 text-ink-primary dark:border-coral dark:bg-coral/22'
+                              : pitch.isNatural
+                                ? 'bg-elevated text-ink-primary hover:border-cyan hover:bg-hover dark:bg-elevated dark:text-ink-primary border-white/16 hover:-translate-y-px dark:border-white/16'
+                                : 'bg-surface text-ink-secondary hover:border-cyan hover:bg-hover hover:text-ink-primary dark:bg-surface dark:text-ink-secondary border-white/11 hover:-translate-y-px dark:border-white/11'
+                        }`}
+                      >
+                        {formatPitchClass(pitch.pc, accidentalStyle)}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {ALL_FRET_NUMBERS.map((fret) => {
+                const isValidChoice = question.answered && question.validFrets.includes(fret);
+                const isWrongChoice =
+                  question.answered && !question.wasCorrect && fret === question.userGuess;
+
+                return (
+                  <button
+                    key={fret}
+                    type="button"
+                    disabled={question.answered}
+                    onClick={() => onSubmitFret(fret)}
+                    className={`min-w-[58px] rounded-[8px] border px-2.5 py-2 text-[0.86rem] font-bold transition-all ${
+                      isValidChoice
+                        ? 'border-emerald bg-emerald/22 text-ink-primary dark:border-emerald dark:bg-emerald/22'
+                        : isWrongChoice
+                          ? 'border-coral bg-coral/22 text-ink-primary dark:border-coral dark:bg-coral/22'
+                          : 'bg-elevated text-ink-primary hover:border-cyan hover:bg-hover dark:bg-elevated dark:text-ink-primary border-white/16 hover:-translate-y-px dark:border-white/16'
+                    }`}
+                  >
+                    {fret === 0 ? 'Open (0)' : fret}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 };

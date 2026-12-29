@@ -1,42 +1,85 @@
 import React from 'react';
-import { ACCIDENTAL_OPTIONS, NOTE_FILTER_OPTIONS } from '../data/presets';
+import {
+  ACCIDENTAL_OPTIONS,
+  NOTE_FILTER_OPTIONS,
+  QUIZ_TYPE_OPTIONS,
+  type QuizType,
+} from '../data/presets';
 import type { AccidentalStyle, NoteFilter } from '../engine/theory';
+import type { QuizStats } from '../hooks/useQuiz';
 
 export interface FilterToolbarProps {
+  readonly mode: 'learn' | 'test';
   readonly noteFilter: NoteFilter;
   readonly accidentalStyle: AccidentalStyle;
-  readonly peekNotes: boolean;
-  readonly peekDisabled: boolean;
-  readonly showFretNumbers: boolean;
   readonly onChangeNoteFilter: (filter: NoteFilter) => void;
   readonly onChangeAccidental: (style: AccidentalStyle) => void;
-  readonly onTogglePeek: () => void;
-  readonly onToggleShowFretNumbers: () => void;
+  readonly learnRound?: number;
+  readonly learnIndexInRound?: number;
+  readonly learnTotalInRound?: number;
+  readonly quizType?: QuizType;
+  readonly quizStats?: QuizStats;
+  readonly onChangeQuizType?: (qtype: QuizType) => void;
+  readonly onResetStats?: () => void;
 }
 
 export const FilterToolbar: React.FC<FilterToolbarProps> = ({
+  mode,
   noteFilter,
   accidentalStyle,
-  peekNotes,
-  peekDisabled,
-  showFretNumbers,
   onChangeNoteFilter,
   onChangeAccidental,
-  onTogglePeek,
-  onToggleShowFretNumbers,
+  learnRound = 1,
+  learnIndexInRound = 0,
+  learnTotalInRound = 0,
+  quizType,
+  quizStats,
+  onChangeQuizType,
+  onResetStats,
 }) => {
+  const accuracyText =
+    quizStats && quizStats.total > 0
+      ? `${Math.round((quizStats.score / quizStats.total) * 100)}%`
+      : '—';
+
   return (
     <section
-      className="bg-surface dark:bg-surface flex flex-wrap items-center justify-between gap-x-5 gap-y-3 rounded-md border border-white/8 px-4 py-2.5 dark:border-white/8"
-      aria-label="Note Filters"
+      className="bg-surface dark:bg-surface relative flex flex-wrap items-center justify-between gap-2.5 rounded-md border border-white/8 px-3.5 py-2 dark:border-white/8"
+      aria-label={mode === 'test' ? 'Test Controls' : 'Learn Controls'}
     >
-      <div className="flex flex-wrap items-center gap-2.5">
-        <span className="text-ink-muted dark:text-ink-muted text-[0.73rem] font-semibold tracking-[0.02em]">
-          Notes
-        </span>
+      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+        {mode === 'test' && quizType && onChangeQuizType && (
+          <>
+            <div
+              className="bg-recessed dark:bg-recessed inline-flex shrink-0 gap-0.5 rounded-sm border border-white/8 p-[3px] dark:border-white/8"
+              role="group"
+              aria-label="Quiz Prompt Type"
+            >
+              {QUIZ_TYPE_OPTIONS.map((opt) => {
+                const active = quizType === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onChangeQuizType(opt.value)}
+                    className={`rounded-[6px] px-2.5 py-1 text-[0.76rem] font-semibold whitespace-nowrap transition-all ${
+                      active
+                        ? 'bg-elevated text-ink-primary dark:bg-elevated dark:text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                        : 'text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary bg-transparent'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="hidden h-5 w-px shrink-0 bg-white/10 xl:block" aria-hidden="true" />
+          </>
+        )}
 
         <div
-          className="bg-recessed dark:bg-recessed inline-flex gap-0.5 rounded-sm border border-white/8 p-[3px] dark:border-white/8"
+          className="bg-recessed dark:bg-recessed inline-flex shrink-0 gap-0.5 rounded-sm border border-white/8 p-[3px] dark:border-white/8"
           role="group"
           aria-label="Note Set"
         >
@@ -46,8 +89,9 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
               <button
                 key={opt.value}
                 type="button"
+                aria-pressed={active}
                 onClick={() => onChangeNoteFilter(opt.value)}
-                className={`rounded-[6px] px-2.5 py-1 text-[0.78rem] font-semibold whitespace-nowrap transition-all ${
+                className={`rounded-[6px] px-2.5 py-1 text-[0.76rem] font-semibold whitespace-nowrap transition-all ${
                   active
                     ? 'bg-elevated text-ink-primary dark:bg-elevated dark:text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
                     : 'text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary bg-transparent'
@@ -59,8 +103,10 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
           })}
         </div>
 
+        <span className="hidden h-5 w-px shrink-0 bg-white/10 xl:block" aria-hidden="true" />
+
         <div
-          className="bg-recessed dark:bg-recessed inline-flex gap-0.5 rounded-sm border border-white/8 p-[3px] dark:border-white/8"
+          className="bg-recessed dark:bg-recessed inline-flex shrink-0 gap-0.5 rounded-sm border border-white/8 p-[3px] dark:border-white/8"
           role="group"
           aria-label="Accidental Style"
         >
@@ -70,8 +116,9 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
               <button
                 key={opt.value}
                 type="button"
+                aria-pressed={active}
                 onClick={() => onChangeAccidental(opt.value)}
-                className={`rounded-[6px] px-2.5 py-1 text-[0.78rem] font-semibold whitespace-nowrap transition-all ${
+                className={`rounded-[6px] px-2.5 py-1 text-[0.76rem] font-semibold whitespace-nowrap transition-all ${
                   active
                     ? 'bg-elevated text-ink-primary dark:bg-elevated dark:text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
                     : 'text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary bg-transparent'
@@ -84,69 +131,50 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5">
-        <button
-          type="button"
-          aria-pressed={peekNotes && !peekDisabled}
-          disabled={peekDisabled}
-          onClick={onTogglePeek}
-          title={
-            peekDisabled
-              ? 'Peek Notes is disabled during Test Mode'
-              : 'Show all filtered notes on the neck'
-          }
-          className={`inline-flex items-center gap-1.5 rounded-sm border px-[11px] py-[5px] text-[0.78rem] font-semibold transition-all ${
-            peekNotes && !peekDisabled
-              ? 'border-cyan/50 bg-cyan/13 text-ink-primary dark:border-cyan/50 dark:bg-cyan/13 dark:text-ink-primary'
-              : 'bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary border-white/8 hover:border-white/16 dark:border-white/8'
-          }`}
-        >
-          <svg
-            viewBox="0 0 20 20"
-            fill="none"
-            className="h-[15px] w-[15px] shrink-0"
-            aria-hidden="true"
-          >
-            <path
-              d="M2.2 10C3.8 6.3 6.7 4.5 10 4.5C13.3 4.5 16.2 6.3 17.8 10C16.2 13.7 13.3 15.5 10 15.5C6.7 15.5 3.8 13.7 2.2 10Z"
-              stroke="currentColor"
-              strokeWidth="1.6"
-            />
-            <circle cx="10" cy="10" r="2.6" stroke="currentColor" strokeWidth="1.6" />
-          </svg>
-          <span>{peekNotes && !peekDisabled ? 'Peeking Notes' : 'Peek Notes'}</span>
-        </button>
-
-        <button
-          type="button"
-          aria-pressed={showFretNumbers}
-          onClick={onToggleShowFretNumbers}
-          title={
-            showFretNumbers
-              ? 'Hide fret numbers above the fretboard'
-              : 'Show fret numbers above the fretboard'
-          }
-          className={`inline-flex items-center gap-1.5 rounded-sm border px-[11px] py-[5px] text-[0.78rem] font-semibold transition-all ${
-            showFretNumbers
-              ? 'border-cyan/50 bg-cyan/13 text-ink-primary dark:border-cyan/50 dark:bg-cyan/13 dark:text-ink-primary'
-              : 'bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary border-white/8 hover:border-white/16 dark:border-white/8'
-          }`}
-        >
-          <svg
-            viewBox="0 0 20 20"
-            fill="none"
-            className="h-[15px] w-[15px] shrink-0"
-            aria-hidden="true"
-          >
-            <path
-              d="M7.5 3.5L6 16.5M14 3.5L12.5 16.5M3.5 7.5H16.5M3 12.5H16"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span>Show Fret Numbers</span>
-        </button>
+      <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
+        {mode === 'learn' ? (
+          <span className="bg-recessed text-ink-secondary dark:bg-recessed dark:text-ink-secondary rounded-sm border border-white/8 px-2.5 py-1 font-mono text-[0.74rem] font-semibold whitespace-nowrap dark:border-white/8">
+            Round {learnRound} · {learnIndexInRound} / {learnTotalInRound}
+          </span>
+        ) : (
+          quizStats && (
+            <>
+              <div className="bg-recessed dark:bg-recessed flex items-baseline gap-1.5 rounded-sm border border-white/8 px-2.5 py-1 whitespace-nowrap dark:border-white/8">
+                <span className="text-ink-muted dark:text-ink-muted text-[0.68rem] font-semibold tracking-[0.05em] uppercase">
+                  Score
+                </span>
+                <span className="text-ink-primary dark:text-ink-primary font-mono text-[0.8rem] font-bold">
+                  {quizStats.score} / {quizStats.total}
+                </span>
+              </div>
+              <div className="bg-recessed dark:bg-recessed flex items-baseline gap-1.5 rounded-sm border border-white/8 px-2.5 py-1 whitespace-nowrap dark:border-white/8">
+                <span className="text-ink-muted dark:text-ink-muted text-[0.68rem] font-semibold tracking-[0.05em] uppercase">
+                  Accuracy
+                </span>
+                <span className="text-ink-primary dark:text-ink-primary font-mono text-[0.8rem] font-bold">
+                  {accuracyText}
+                </span>
+              </div>
+              <div className="bg-recessed dark:bg-recessed flex items-baseline gap-1.5 rounded-sm border border-white/8 px-2.5 py-1 whitespace-nowrap dark:border-white/8">
+                <span className="text-ink-muted dark:text-ink-muted text-[0.68rem] font-semibold tracking-[0.05em] uppercase">
+                  Streak
+                </span>
+                <span className="text-ink-primary dark:text-ink-primary font-mono text-[0.8rem] font-bold">
+                  {quizStats.streak}
+                </span>
+              </div>
+              {onResetStats && (
+                <button
+                  type="button"
+                  onClick={onResetStats}
+                  className="bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary rounded-sm border border-white/12 px-2.5 py-1 text-[0.75rem] font-semibold whitespace-nowrap transition-colors hover:border-white/22 dark:border-white/12"
+                >
+                  Reset
+                </button>
+              )}
+            </>
+          )
+        )}
       </div>
     </section>
   );

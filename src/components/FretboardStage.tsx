@@ -1,11 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { FRET_NUMBERS, type FretboardWoodId } from '../data/presets';
 import {
   INLAY_DOUBLE_FRETS,
   INLAY_SINGLE_FRETS,
   MARKER_FRETS,
   STRINGS,
-  STRINGS_LOW_TO_HIGH,
   formatNote,
   formatPitchClass,
   getMatchingFretsOnString,
@@ -34,26 +33,14 @@ export interface FretboardStageProps {
   readonly pluckSeq: number;
   readonly onToggleString: (stringNumber: number) => void;
   readonly onSelectAllStrings: () => void;
+  readonly onTogglePeek: () => void;
+  readonly onToggleShowFretNumbers: () => void;
   readonly onFretClick: (note: FretNote) => void;
 }
 
 interface PuckVisual {
   readonly variant: 'peek' | 'flash' | 'mystery' | 'quiz-target' | 'correct' | 'wrong';
   readonly label: string;
-}
-
-function formatFocusBadge(selectedStrings: readonly number[]): string {
-  if (selectedStrings.length === 0) return 'No strings selected';
-  if (selectedStrings.length === STRINGS.length) return 'Focusing: All 6 Strings';
-  if (selectedStrings.length === 1) {
-    const str = STRINGS.find((s) => s.number === selectedStrings[0]);
-    if (str)
-      return `Focusing: ${ordinal(str.number)} · ${str.shortName === 'e' ? 'High e' : str.openNote === 'E' ? 'Low E' : str.openNote}`;
-  }
-  const ordered = STRINGS_LOW_TO_HIGH.filter((s) => selectedStrings.includes(s.number)).map(
-    (s) => s.number,
-  );
-  return `Focusing: Strings ${ordered.join(', ')}`;
 }
 
 function passesFilter(note: FretNote, noteFilter: NoteFilter): boolean {
@@ -79,11 +66,26 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
   pluckSeq,
   onToggleString,
   onSelectAllStrings,
+  onTogglePeek,
+  onToggleShowFretNumbers,
   onFretClick,
 }) => {
   const isLearn = mode === 'learn';
   const selectedSet = useMemo(() => new Set(selectedStrings), [selectedStrings]);
   const allSelected = selectedStrings.length === STRINGS.length;
+
+  const [focusedCell, setFocusedCell] = useState<{ stringNumber: number; fret: number }>({
+    stringNumber: 1,
+    fret: 0,
+  });
+  const cellRefs = useRef<Map<string, HTMLDivElement | null>>(new Map());
+
+  const testActiveString =
+    !isLearn && quizQuestion && !quizQuestion.answered && quizQuestion.direction === 'note-to-fret'
+      ? quizQuestion.note.stringNumber
+      : null;
+  const activeString = isLearn ? focusedCell.stringNumber : (testActiveString ?? 1);
+  const activeFret = Math.min(focusedCell.fret, 12);
 
   // Compute puck map once per render update
   const puckMap = useMemo(() => {
@@ -165,52 +167,68 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
     quizQuestion,
   ]);
 
-  const stageHint = useMemo(() => {
-    if (selectedStrings.length === 0) return 'Select one or more strings (1–6) to practice.';
-    if (isLearn) {
-      return learnRunning
-        ? 'Watch the fretboard as each note flashes in shuffled order.'
-        : 'Click string numbers (1–6) to select multiple strings, or click any fret to hear its note.';
-    }
-    if (quizQuestion && quizQuestion.direction === 'note-to-fret' && !quizQuestion.answered) {
-      return `Click the matching fret on the ${quizQuestion.note.stringLabel} string (or choose a fret below).`;
-    }
-    return 'Identify the prompted note or fret to build instant fretboard recall.';
-  }, [selectedStrings.length, isLearn, learnRunning, quizQuestion]);
-
   const renderCell = (stringNumber: number, fret: number, isOpen: boolean) => {
     const note = getNoteAt(stringNumber, fret);
     if (!note) return null;
 
     const canExplore = isLearn && !learnRunning;
-    const canGuessFret =
-      !isLearn &&
-      Boolean(
-        quizQuestion &&
-        !quizQuestion.answered &&
-        quizQuestion.direction === 'note-to-fret' &&
-        quizQuestion.note.stringNumber === stringNumber,
-      );
+    const canGuessFret = testActiveString === stringNumber;
     const clickable = canExplore || canGuessFret;
     const puck = puckMap.get(`${stringNumber}:${fret}`);
+    const isActiveCell = stringNumber === activeString && fret === activeFret;
+    const cellRefKey = `${stringNumber}-${fret}`;
 
     return (
       <div
-        key={`${stringNumber}-${fret}`}
+        key={cellRefKey}
+        ref={(el) => {
+          if (el) {
+            cellRefs.current.set(cellRefKey, el);
+          } else {
+            cellRefs.current.delete(cellRefKey);
+          }
+        }}
         className={['fret-cell', isOpen && 'open-fret-target', clickable && 'clickable']
           .filter(Boolean)
           .join(' ')}
         role={clickable ? 'button' : undefined}
-        tabIndex={clickable ? 0 : undefined}
+        tabIndex={clickable ? (isActiveCell ? 0 : -1) : undefined}
         aria-label={`${ordinal(stringNumber)} string, ${fret === 0 ? 'open' : `fret ${fret}`}`}
+        onFocus={() => {
+          if (clickable) setFocusedCell({ stringNumber, fret });
+        }}
         onClick={() => {
           if (clickable) onFretClick(note);
         }}
         onKeyDown={(e) => {
-          if (clickable && (e.key === 'Enter' || e.key === ' ')) {
+          if (!clickable) return;
+          if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             onFretClick(note);
+            return;
           }
+
+          let nextString = stringNumber;
+          let nextFret = fret;
+          if (e.key === 'ArrowUp') {
+            nextString = canExplore ? Math.max(1, stringNumber - 1) : stringNumber;
+          } else if (e.key === 'ArrowDown') {
+            nextString = canExplore ? Math.min(6, stringNumber + 1) : stringNumber;
+          } else if (e.key === 'ArrowLeft') {
+            nextFret = Math.max(0, fret - 1);
+          } else if (e.key === 'ArrowRight') {
+            nextFret = Math.min(12, fret + 1);
+          } else if (e.key === 'Home') {
+            nextFret = 0;
+          } else if (e.key === 'End') {
+            nextFret = 12;
+          } else {
+            return;
+          }
+
+          e.preventDefault();
+          setFocusedCell({ stringNumber: nextString, fret: nextFret });
+          cellRefs.current.get(`${nextString}-${nextFret}`)?.focus();
         }}
       >
         <div className={['note-puck', puck && 'visible', puck?.variant].filter(Boolean).join(' ')}>
@@ -222,47 +240,21 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
 
   return (
     <section
-      className="bg-surface dark:bg-surface flex flex-col gap-3.5 rounded-lg border border-white/8 px-5 pt-4.5 pb-5 shadow-[0_12px_36px_rgba(0,0,0,0.28)] dark:border-white/8"
+      className="bg-surface dark:bg-surface flex flex-col gap-2.5 rounded-lg border border-white/8 px-5 pt-3.5 pb-4 shadow-[0_12px_36px_rgba(0,0,0,0.28)] dark:border-white/8"
       aria-label="6-String Guitar Fretboard"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="border-amber/36 bg-amber/14 text-amber-bright dark:border-amber/36 dark:bg-amber/14 dark:text-amber-bright inline-flex items-center gap-1.5 rounded-full border px-[11px] py-1 text-[0.78rem] font-semibold">
-            {formatFocusBadge(selectedStrings)}
-          </span>
-          <span className="text-ink-secondary dark:text-ink-secondary text-[0.82rem]">
-            {stageHint}
-          </span>
-        </div>
-      </div>
-
       <div className="w-full overflow-x-auto">
         <div className="flex min-w-[720px] flex-col gap-2 select-none">
           {/* Fret Numbers Header */}
-          <div className="fret-grid-template text-ink-muted dark:text-ink-muted items-center font-mono text-[0.75rem]">
-            <div className="flex items-center justify-between pr-4 pl-2.5">
-              <button
-                type="button"
-                aria-pressed={allSelected}
-                onClick={onSelectAllStrings}
-                title="Select all 6 strings"
-                className={`rounded-[6px] border px-[7px] py-0.5 font-sans text-[0.68rem] leading-[1.3] font-bold whitespace-nowrap transition-all ${
-                  allSelected
-                    ? 'border-amber-bright bg-amber text-canvas dark:border-amber-bright dark:bg-amber dark:text-canvas'
-                    : 'bg-elevated text-ink-secondary hover:border-amber hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary border-white/16 dark:border-white/16'
-                }`}
-              >
-                All 6
-              </button>
-              {showFretNumbers && (
+          {showFretNumbers && (
+            <div className="fret-grid-template text-ink-muted dark:text-ink-muted items-center font-mono text-[0.75rem]">
+              <div className="flex items-center justify-end pr-4 pl-2">
                 <span aria-hidden="true" className="text-[0.74rem]">
                   0
                 </span>
-              )}
-            </div>
-            <div />
-            {showFretNumbers &&
-              FRET_NUMBERS.map((fret) => (
+              </div>
+              <div />
+              {FRET_NUMBERS.map((fret) => (
                 <div
                   key={fret}
                   className={`text-center ${
@@ -276,7 +268,8 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
                   {fret}
                 </div>
               ))}
-          </div>
+            </div>
+          )}
 
           {/* Guitar Neck */}
           <div className="fretboard-wood" data-wood={fretboardWood}>
@@ -312,7 +305,7 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
 
                 return (
                   <div
-                    key={isPlucked ? `${str.id}-${pluckSeq}` : str.id}
+                    key={str.id}
                     className={[
                       'string-row',
                       'fret-grid-template',
@@ -323,6 +316,7 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
                       .join(' ')}
                   >
                     <div
+                      key={isPlucked ? `${str.id}-wire-${pluckSeq}` : `${str.id}-wire`}
                       className={['string-wire', str.wound && 'wound'].filter(Boolean).join(' ')}
                       style={{ '--string-thickness': `${str.thickness}px` } as React.CSSProperties}
                     />
@@ -352,6 +346,115 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
               })}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Bottom Bar: Controls (left) & Mode Legend (right) */}
+      <div className="text-ink-muted dark:text-ink-muted flex flex-wrap items-center justify-between gap-2 text-[0.74rem]">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={allSelected}
+            onClick={onSelectAllStrings}
+            title="Select all 6 strings"
+            className={`inline-flex items-center gap-1.5 rounded-sm border px-[11px] py-[5px] text-[0.78rem] font-semibold whitespace-nowrap transition-all ${
+              allSelected
+                ? 'border-amber/55 bg-amber/15 text-amber-bright dark:border-amber/55 dark:bg-amber/15 dark:text-amber-bright'
+                : 'bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary border-white/8 hover:border-white/16 dark:border-white/8'
+            }`}
+          >
+            All 6
+          </button>
+
+          {isLearn && (
+            <button
+              type="button"
+              aria-pressed={peekNotes}
+              onClick={onTogglePeek}
+              title="Show all filtered notes on the neck"
+              className={`inline-flex items-center gap-1.5 rounded-sm border px-[11px] py-[5px] text-[0.78rem] font-semibold transition-all ${
+                peekNotes
+                  ? 'border-cyan/50 bg-cyan/13 text-ink-primary dark:border-cyan/50 dark:bg-cyan/13 dark:text-ink-primary'
+                  : 'bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary border-white/8 hover:border-white/16 dark:border-white/8'
+              }`}
+            >
+              <svg
+                viewBox="0 0 20 20"
+                fill="none"
+                className="h-[15px] w-[15px] shrink-0"
+                aria-hidden="true"
+              >
+                <path
+                  d="M2.2 10C3.8 6.3 6.7 4.5 10 4.5C13.3 4.5 16.2 6.3 17.8 10C16.2 13.7 13.3 15.5 10 15.5C6.7 15.5 3.8 13.7 2.2 10Z"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                />
+                <circle cx="10" cy="10" r="2.6" stroke="currentColor" strokeWidth="1.6" />
+              </svg>
+              <span>{peekNotes ? 'Peeking Notes' : 'Peek Notes'}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            aria-pressed={showFretNumbers}
+            onClick={onToggleShowFretNumbers}
+            title={
+              showFretNumbers
+                ? 'Hide fret numbers above the fretboard'
+                : 'Show fret numbers above the fretboard'
+            }
+            className={`inline-flex items-center gap-1.5 rounded-sm border px-[11px] py-[5px] text-[0.78rem] font-semibold transition-all ${
+              showFretNumbers
+                ? 'border-cyan/50 bg-cyan/13 text-ink-primary dark:border-cyan/50 dark:bg-cyan/13 dark:text-ink-primary'
+                : 'bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary border-white/8 hover:border-white/16 dark:border-white/8'
+            }`}
+          >
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              className="h-[15px] w-[15px] shrink-0"
+              aria-hidden="true"
+            >
+              <path
+                d="M7.5 3.5L6 16.5M14 3.5L12.5 16.5M3.5 7.5H16.5M3 12.5H16"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span>Show Fret Numbers</span>
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3.5">
+          {isLearn ? (
+            <>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="bg-amber inline-block h-2.5 w-2.5 rounded-full shadow-[0_0_6px_rgba(245,158,11,0.5)]" />
+                Active note
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="border-cyan bg-cyan/25 inline-block h-2.5 w-2.5 rounded-full border" />
+                Recall (?)
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="border-cyan bg-cyan/25 inline-block h-2.5 w-2.5 rounded-full border" />
+                Target (?)
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="bg-emerald inline-block h-2.5 w-2.5 rounded-full shadow-[0_0_6px_rgba(16,185,129,0.5)]" />
+                Correct
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="bg-coral inline-block h-2.5 w-2.5 rounded-full shadow-[0_0_6px_rgba(244,63,94,0.5)]" />
+                Wrong
+              </span>
+            </>
+          )}
         </div>
       </div>
     </section>
