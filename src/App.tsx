@@ -373,19 +373,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
       )}
 
       {isFretboardView && (
-        <main className="flex flex-col gap-4">
-          <FilterToolbar
-            noteFilter={prefs.noteFilter}
-            accidentalStyle={prefs.accidentalStyle}
-            peekNotes={peekNotes}
-            peekDisabled={activeView === 'test'}
-            showFretNumbers={prefs.showFretNumbers}
-            onChangeNoteFilter={(noteFilter) => updatePrefs({ noteFilter })}
-            onChangeAccidental={(accidentalStyle) => updatePrefs({ accidentalStyle })}
-            onTogglePeek={() => setPeekNotes((prev) => !prev)}
-            onToggleShowFretNumbers={() => updatePrefs({ showFretNumbers: !prefs.showFretNumbers })}
-          />
-
+        <main className="flex flex-col gap-3">
           <FretboardStage
             mode={activeView}
             selectedStrings={prefs.selectedStrings}
@@ -404,7 +392,24 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             pluckSeq={activeView === 'test' ? quiz.pluckSeq : learn.drill.pluckSeq}
             onToggleString={handleToggleString}
             onSelectAllStrings={handleSelectAllStrings}
+            onTogglePeek={() => setPeekNotes((prev) => !prev)}
+            onToggleShowFretNumbers={() => updatePrefs({ showFretNumbers: !prefs.showFretNumbers })}
             onFretClick={handleFretClick}
+          />
+
+          <FilterToolbar
+            mode={activeView}
+            noteFilter={prefs.noteFilter}
+            accidentalStyle={prefs.accidentalStyle}
+            learnRound={learn.drill.round}
+            learnIndexInRound={learn.drill.indexInRound}
+            learnTotalInRound={learn.drill.totalInRound}
+            quizType={prefs.quizType}
+            quizStats={quiz.stats}
+            onChangeNoteFilter={(noteFilter) => updatePrefs({ noteFilter })}
+            onChangeAccidental={(accidentalStyle) => updatePrefs({ accidentalStyle })}
+            onChangeQuizType={(quizType) => updatePrefs({ quizType })}
+            onResetStats={quiz.resetStats}
           />
 
           {activeView === 'learn' ? (
@@ -420,17 +425,13 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             />
           ) : (
             <TestDeck
-              quizType={prefs.quizType}
               question={quiz.question}
-              stats={quiz.stats}
               noteFilter={prefs.noteFilter}
               accidentalStyle={prefs.accidentalStyle}
-              onChangeQuizType={(quizType) => updatePrefs({ quizType })}
               onSubmitNote={quiz.submitNoteAnswer}
               onSubmitFret={(fret) => quiz.submitFretAnswer(fret)}
               onReplayTone={quiz.replayTone}
               onNextQuestion={quiz.nextQuestion}
-              onResetStats={quiz.resetStats}
             />
           )}
         </main>
