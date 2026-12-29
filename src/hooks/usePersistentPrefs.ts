@@ -40,6 +40,7 @@ export interface StringHabitPrefs {
   readonly metroSubdiv: SubdivisionValue;
   readonly metroAccentBeat1: boolean;
   readonly fretboardWood: FretboardWoodId;
+  readonly showFretNumbers: boolean;
   readonly practiceMode: PracticeMode;
   readonly freePractice: FreePracticeConfig;
   readonly freePracticeLoop: boolean;
@@ -61,6 +62,7 @@ const DEFAULT_PREFS: StringHabitPrefs = {
   metroSubdiv: 1,
   metroAccentBeat1: true,
   fretboardWood: DEFAULT_FRETBOARD_WOOD,
+  showFretNumbers: false,
   practiceMode: 'free',
   freePractice: DEFAULT_FREE_PRACTICE_CONFIG,
   freePracticeLoop: true,
@@ -148,6 +150,9 @@ function loadPrefs(): StringHabitPrefs {
       ? saved.fretboardWood
       : DEFAULT_PREFS.fretboardWood;
 
+    const showFretNumbers =
+      typeof saved.showFretNumbers === 'boolean' ? saved.showFretNumbers : false;
+
     const practiceMode: PracticeMode = saved.practiceMode === 'routine' ? 'routine' : 'free';
     const freePractice = sanitizeFreePracticeConfig(saved.freePractice);
     const freePracticeLoop =
@@ -169,6 +174,7 @@ function loadPrefs(): StringHabitPrefs {
       metroSubdiv,
       metroAccentBeat1: typeof saved.metroAccentBeat1 === 'boolean' ? saved.metroAccentBeat1 : true,
       fretboardWood,
+      showFretNumbers,
       practiceMode,
       freePractice,
       freePracticeLoop,

@@ -10,6 +10,7 @@ function renderStage(overrides: Partial<FretboardStageProps> = {}) {
     noteFilter: 'all',
     accidentalStyle: 'sharp',
     fretboardWood: 'rosewood',
+    showFretNumbers: false,
     peekNotes: false,
     learnRunning: false,
     learnPhase: 'idle',
@@ -147,5 +148,27 @@ describe('FretboardStage wood styling', () => {
       expect(queryByRole('group', { name: 'Fretboard Wood' })).toBeNull();
       unmount();
     }
+  });
+});
+
+describe('FretboardStage fret numbers visibility', () => {
+  it('hides fret numbers by default and shows them when showFretNumbers is true while keeping All 6 and string toggles', () => {
+    const hidden = renderStage({ showFretNumbers: false });
+    const hiddenHeader = hidden.container.querySelector('.fret-grid-template');
+    expect(hiddenHeader?.textContent).toContain('All 6');
+    expect(hiddenHeader?.textContent).not.toContain('0');
+    expect(hiddenHeader?.textContent).not.toContain('7');
+    expect(hiddenHeader?.textContent).not.toContain('12');
+    expect(hidden.getByRole('button', { name: 'All 6' })).toBeTruthy();
+    for (const n of ['1', '2', '3', '4', '5', '6']) {
+      expect(hidden.getByRole('button', { name: n })).toBeTruthy();
+    }
+    hidden.unmount();
+
+    const shown = renderStage({ showFretNumbers: true });
+    const shownHeader = shown.container.querySelector('.fret-grid-template');
+    expect(shownHeader?.textContent).toContain('0');
+    expect(shownHeader?.textContent).toContain('12');
+    expect(shown.getByRole('button', { name: 'All 6' })).toBeTruthy();
   });
 });

@@ -38,6 +38,7 @@ describe('usePersistentPrefs', () => {
       metroSubdiv: 1,
       metroAccentBeat1: true,
       fretboardWood: 'rosewood',
+      showFretNumbers: false,
       practiceMode: 'free',
       freePractice: DEFAULT_FREE_PRACTICE_CONFIG,
       freePracticeLoop: true,
@@ -55,6 +56,7 @@ describe('usePersistentPrefs', () => {
         soundEnabled: false,
         metroBpm: 132,
         fretboardWood: 'maple',
+        showFretNumbers: true,
         practiceMode: 'routine',
         freePracticeLoop: false,
         freePractice: {
@@ -74,6 +76,7 @@ describe('usePersistentPrefs', () => {
     expect(result.current.prefs.soundEnabled).toBe(false);
     expect(result.current.prefs.metroBpm).toBe(132);
     expect(result.current.prefs.fretboardWood).toBe('maple');
+    expect(result.current.prefs.showFretNumbers).toBe(true);
     expect(result.current.prefs.practiceMode).toBe('routine');
     expect(result.current.prefs.freePracticeLoop).toBe(false);
     expect(result.current.prefs.freePractice.category).toBe('spider');
@@ -86,6 +89,7 @@ describe('usePersistentPrefs', () => {
     expect(saved.soundEnabled).toBe(false);
     expect(saved.metroBpm).toBe(132);
     expect(saved.fretboardWood).toBe('maple');
+    expect(saved.showFretNumbers).toBe(true);
     expect(saved.practiceMode).toBe('routine');
     expect(saved.freePracticeLoop).toBe(false);
     expect((saved.freePractice as { startFret: number }).startFret).toBe(3);
@@ -101,6 +105,7 @@ describe('usePersistentPrefs', () => {
         noteFilter: 'invalid',
         quizType: 'unknown',
         fretboardWood: 'plastic',
+        showFretNumbers: 'yes',
         practiceMode: 'bogus',
         freePracticeLoop: 'yes',
         freePractice: { category: 'nope', startFret: 99, direction: 'sideways' },
@@ -114,6 +119,7 @@ describe('usePersistentPrefs', () => {
     expect(result.current.prefs.noteFilter).toBe('all');
     expect(result.current.prefs.quizType).toBe('mixed');
     expect(result.current.prefs.fretboardWood).toBe('rosewood');
+    expect(result.current.prefs.showFretNumbers).toBe(false);
     expect(result.current.prefs.practiceMode).toBe('free');
     expect(result.current.prefs.freePracticeLoop).toBe(true);
     expect(result.current.prefs.freePractice.category).toBe('minor-pentatonic');

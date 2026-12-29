@@ -13,10 +13,12 @@ function renderBoard(overrides: Partial<RoutineFretboardProps> = {}) {
     activeNote: null,
     inspectedNote: null,
     accidentalStyle: 'sharp',
+    showFretNumbers: false,
     peekNotes: false,
     pluckedStringNumber: null,
     pluckSeq: 0,
     onTogglePeek: vi.fn(),
+    onToggleShowFretNumbers: vi.fn(),
     onFretClick: vi.fn(),
     ...overrides,
   };
@@ -26,12 +28,19 @@ function renderBoard(overrides: Partial<RoutineFretboardProps> = {}) {
 describe('RoutineFretboard', () => {
   it('renders frets 0–15 by default and auto-expands to 17 when segment exceeds fret 15', () => {
     const view = renderBoard();
-    expect(screen.getByText('15')).toBeTruthy();
-    expect(screen.queryByText('17')).toBeNull();
+    expect(screen.getByLabelText('1st string, fret 15')).toBeTruthy();
+    expect(screen.queryByLabelText('1st string, fret 17')).toBeNull();
+    expect(screen.queryByText('15')).toBeNull();
     view.unmount();
 
+    const viewShown = renderBoard({ showFretNumbers: true });
+    expect(screen.getByText('15')).toBeTruthy();
+    expect(screen.queryByText('17')).toBeNull();
+    viewShown.unmount();
+
     const highSegment = { ...cIonianSegment, maxFret: 17 };
-    renderBoard({ segment: highSegment });
+    renderBoard({ segment: highSegment, showFretNumbers: true });
+    expect(screen.getByLabelText('1st string, fret 17')).toBeTruthy();
     expect(screen.getByText('17')).toBeTruthy();
   });
 
@@ -105,10 +114,12 @@ describe('RoutineFretboard', () => {
         activeNote={null}
         inspectedNote={null}
         accidentalStyle="sharp"
+        showFretNumbers={false}
         peekNotes={false}
         pluckedStringNumber={null}
         pluckSeq={0}
         onTogglePeek={vi.fn()}
+        onToggleShowFretNumbers={vi.fn()}
         onFretClick={vi.fn()}
       />,
     );
@@ -125,10 +136,12 @@ describe('RoutineFretboard', () => {
         activeNote={null}
         inspectedNote={null}
         accidentalStyle="sharp"
+        showFretNumbers={false}
         peekNotes={false}
         pluckedStringNumber={6}
         pluckSeq={1}
         onTogglePeek={vi.fn()}
+        onToggleShowFretNumbers={vi.fn()}
         onFretClick={vi.fn()}
       />,
     );
@@ -229,5 +242,46 @@ describe('RoutineFretboard', () => {
     fireEvent.keyDown(startCell, { key: ' ' });
     expect(onFretClick).toHaveBeenCalledTimes(2);
     expect(onFretClick.mock.calls[1][0]).toMatchObject({ stringNumber: 1, fret: 0 });
+  });
+
+  it('places Show Fret Numbers after Peek Notes and before the legend, toggling via callback', () => {
+    const onToggleShowFretNumbers = vi.fn();
+    const view = renderBoard({ showFretNumbers: false, onToggleShowFretNumbers });
+
+    const peekBtn = screen.getByRole('button', { name: 'Peek Notes' });
+    const showBtn = screen.getByRole('button', { name: 'Show Fret Numbers' });
+    const legendItem = screen.getByText('Root note');
+
+    expect(showBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(
+      peekBtn.compareDocumentPosition(showBtn) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      showBtn.compareDocumentPosition(legendItem) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.click(showBtn);
+    expect(onToggleShowFretNumbers).toHaveBeenCalledTimes(1);
+    view.unmount();
+
+    renderBoard({ showFretNumbers: true, onToggleShowFretNumbers });
+    expect(
+      screen.getByRole('button', { name: 'Show Fret Numbers' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+  });
+
+  it('hides fret numbers by default while preserving inlays and cells, and shows them when enabled', () => {
+    const hidden = renderBoard({ showFretNumbers: false });
+    expect(screen.queryByText('0')).toBeNull();
+    expect(screen.queryByText('1')).toBeNull();
+    expect(screen.queryByText('15')).toBeNull();
+    expect(hidden.container.querySelectorAll('.inlay-dot').length).toBeGreaterThan(0);
+    expect(screen.getByLabelText('6th string, fret 8')).toBeTruthy();
+    hidden.unmount();
+
+    renderBoard({ showFretNumbers: true });
+    expect(screen.getByText('0')).toBeTruthy();
+    expect(screen.getByText('1')).toBeTruthy();
+    expect(screen.getByText('15')).toBeTruthy();
   });
 });
