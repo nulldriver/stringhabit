@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added **Free Practice** mode inside the **Practice** tab so you can immediately pick any scale or spider/finger warmup, choose a key or finger pattern, direction, playback order (**Linear** or **Sequenced**: **3s (1-2-3)**, **4s (1-2-3-4)**, **Thirds (1-3)**), live tempo (`40–220 BPM` slider, steppers, presets, and **Tap Tempo**), and toggle continuous **Loop** playback with the beat-synced fretboard—without creating a routine.
 - Added a **Save as Routine…** button in Free Practice to turn your current pattern, playback order, and tempo directly into a saved routine.
 - Added a per-exercise **Linear / Sequenced** playback order toggle for scale steps in the **Routine Editor**, with selectable **3s (1-2-3)**, **4s (1-2-3-4)**, and **Thirds (1-3)** melodic sequence patterns and live routine badges.
+- Added a **Show Fret Numbers** toggle button next to **Peek Notes** on the **Practice**, **Learn**, and **Test** screens (fret numbers are hidden by default and the preference persists across reloads) while keeping inlays, string badges, and interactive frets visible.
 
 ### Changed
 

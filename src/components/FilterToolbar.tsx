@@ -7,9 +7,11 @@ export interface FilterToolbarProps {
   readonly accidentalStyle: AccidentalStyle;
   readonly peekNotes: boolean;
   readonly peekDisabled: boolean;
+  readonly showFretNumbers: boolean;
   readonly onChangeNoteFilter: (filter: NoteFilter) => void;
   readonly onChangeAccidental: (style: AccidentalStyle) => void;
   readonly onTogglePeek: () => void;
+  readonly onToggleShowFretNumbers: () => void;
 }
 
 export const FilterToolbar: React.FC<FilterToolbarProps> = ({
@@ -17,9 +19,11 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   accidentalStyle,
   peekNotes,
   peekDisabled,
+  showFretNumbers,
   onChangeNoteFilter,
   onChangeAccidental,
   onTogglePeek,
+  onToggleShowFretNumbers,
 }) => {
   return (
     <section
@@ -111,6 +115,37 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
             <circle cx="10" cy="10" r="2.6" stroke="currentColor" strokeWidth="1.6" />
           </svg>
           <span>{peekNotes && !peekDisabled ? 'Peeking Notes' : 'Peek Notes'}</span>
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={showFretNumbers}
+          onClick={onToggleShowFretNumbers}
+          title={
+            showFretNumbers
+              ? 'Hide fret numbers above the fretboard'
+              : 'Show fret numbers above the fretboard'
+          }
+          className={`inline-flex items-center gap-1.5 rounded-sm border px-[11px] py-[5px] text-[0.78rem] font-semibold transition-all ${
+            showFretNumbers
+              ? 'border-cyan/50 bg-cyan/13 text-ink-primary dark:border-cyan/50 dark:bg-cyan/13 dark:text-ink-primary'
+              : 'bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary border-white/8 hover:border-white/16 dark:border-white/8'
+          }`}
+        >
+          <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            className="h-[15px] w-[15px] shrink-0"
+            aria-hidden="true"
+          >
+            <path
+              d="M7.5 3.5L6 16.5M14 3.5L12.5 16.5M3.5 7.5H16.5M3 12.5H16"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+          </svg>
+          <span>Show Fret Numbers</span>
         </button>
       </div>
     </section>

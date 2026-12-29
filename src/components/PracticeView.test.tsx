@@ -20,6 +20,7 @@ function renderPracticeView(overrides: Partial<PracticeViewProps> = {}) {
     guideToneEnabled: false,
     accidentalStyle: 'sharp',
     fretboardWood: 'rosewood',
+    showFretNumbers: false,
     isRunning: false,
     activeBeatIndex: -1,
     freePracticeConfig,
@@ -69,6 +70,7 @@ function renderPracticeView(overrides: Partial<PracticeViewProps> = {}) {
     onToggleCountIn: vi.fn(),
     onToggleGuideTone: vi.fn(),
     onToggleRoutinePeek: vi.fn(),
+    onToggleShowFretNumbers: vi.fn(),
     onSelectRoutine: vi.fn(),
     onCreateRoutine: vi.fn(),
     onUpdateRoutine: vi.fn(),
@@ -304,5 +306,15 @@ describe('PracticeView', () => {
     expect(onCreateRoutine.mock.calls[0][0].name).toBe('C Major (Ionian) 3NPS');
     expect(onCreateRoutine.mock.calls[0][0].tempoLevels).toEqual([132]);
     expect(onChangePracticeMode).toHaveBeenCalledWith('routine');
+  });
+
+  it('invokes onToggleShowFretNumbers when clicking Show Fret Numbers on the Practice fretboard', () => {
+    const onToggleShowFretNumbers = vi.fn();
+    renderPracticeView({ onToggleShowFretNumbers });
+
+    const showBtn = screen.getByRole('button', { name: 'Show Fret Numbers' });
+    expect(showBtn.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(showBtn);
+    expect(onToggleShowFretNumbers).toHaveBeenCalledTimes(1);
   });
 });

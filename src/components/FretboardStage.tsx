@@ -24,6 +24,7 @@ export interface FretboardStageProps {
   readonly noteFilter: NoteFilter;
   readonly accidentalStyle: AccidentalStyle;
   readonly fretboardWood: FretboardWoodId;
+  readonly showFretNumbers: boolean;
   readonly peekNotes: boolean;
   readonly learnRunning: boolean;
   readonly learnPhase: LearnPhase;
@@ -68,6 +69,7 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
   noteFilter,
   accidentalStyle,
   fretboardWood,
+  showFretNumbers,
   peekNotes,
   learnRunning,
   learnPhase,
@@ -252,25 +254,28 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
               >
                 All 6
               </button>
-              <span aria-hidden="true" className="text-[0.74rem]">
-                0
-              </span>
+              {showFretNumbers && (
+                <span aria-hidden="true" className="text-[0.74rem]">
+                  0
+                </span>
+              )}
             </div>
             <div />
-            {FRET_NUMBERS.map((fret) => (
-              <div
-                key={fret}
-                className={`text-center ${
-                  fret === 12
-                    ? 'text-amber-bright dark:text-amber-bright font-bold'
-                    : INLAY_SINGLE_FRETS.includes(fret)
-                      ? 'text-ink-secondary dark:text-ink-secondary font-bold'
-                      : 'font-medium'
-                }`}
-              >
-                {fret}
-              </div>
-            ))}
+            {showFretNumbers &&
+              FRET_NUMBERS.map((fret) => (
+                <div
+                  key={fret}
+                  className={`text-center ${
+                    fret === 12
+                      ? 'text-amber-bright dark:text-amber-bright font-bold'
+                      : INLAY_SINGLE_FRETS.includes(fret)
+                        ? 'text-ink-secondary dark:text-ink-secondary font-bold'
+                        : 'font-medium'
+                  }`}
+                >
+                  {fret}
+                </div>
+              ))}
           </div>
 
           {/* Guitar Neck */}

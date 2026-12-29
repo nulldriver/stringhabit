@@ -24,10 +24,12 @@ export interface RoutineFretboardProps {
   readonly inspectedNote: FretNote | null;
   readonly accidentalStyle: AccidentalStyle;
   readonly fretboardWood?: FretboardWoodId;
+  readonly showFretNumbers: boolean;
   readonly peekNotes: boolean;
   readonly pluckedStringNumber: number | null;
   readonly pluckSeq: number;
   readonly onTogglePeek: () => void;
+  readonly onToggleShowFretNumbers: () => void;
   readonly onFretClick: (note: FretNote) => void;
 }
 
@@ -50,10 +52,12 @@ export const RoutineFretboard: React.FC<RoutineFretboardProps> = ({
   inspectedNote,
   accidentalStyle,
   fretboardWood = DEFAULT_FRETBOARD_WOOD,
+  showFretNumbers,
   peekNotes,
   pluckedStringNumber,
   pluckSeq,
   onTogglePeek,
+  onToggleShowFretNumbers,
   onFretClick,
 }) => {
   const maxFret = segment && segment.maxFret > 15 ? 17 : 15;
@@ -220,31 +224,33 @@ export const RoutineFretboard: React.FC<RoutineFretboardProps> = ({
       <div className="w-full overflow-x-auto">
         <div className="flex min-w-[780px] flex-col gap-2 select-none">
           {/* Fret Numbers Header */}
-          <div
-            className="text-ink-muted dark:text-ink-muted grid items-center font-mono text-[0.75rem]"
-            style={{ gridTemplateColumns }}
-          >
-            <div className="flex items-center justify-end pr-4 pl-2">
-              <span aria-hidden="true" className="text-[0.74rem]">
-                0
-              </span>
-            </div>
-            <div />
-            {fretNumbers.map((fret) => (
-              <div
-                key={fret}
-                className={`text-center ${
-                  fret === 12
-                    ? 'text-amber-bright dark:text-amber-bright font-bold'
-                    : SINGLE_INLAY_FRETS.has(fret)
-                      ? 'text-ink-secondary dark:text-ink-secondary font-bold'
-                      : 'font-medium'
-                }`}
-              >
-                {fret}
+          {showFretNumbers && (
+            <div
+              className="text-ink-muted dark:text-ink-muted grid items-center font-mono text-[0.75rem]"
+              style={{ gridTemplateColumns }}
+            >
+              <div className="flex items-center justify-end pr-4 pl-2">
+                <span aria-hidden="true" className="text-[0.74rem]">
+                  0
+                </span>
               </div>
-            ))}
-          </div>
+              <div />
+              {fretNumbers.map((fret) => (
+                <div
+                  key={fret}
+                  className={`text-center ${
+                    fret === 12
+                      ? 'text-amber-bright dark:text-amber-bright font-bold'
+                      : SINGLE_INLAY_FRETS.has(fret)
+                        ? 'text-ink-secondary dark:text-ink-secondary font-bold'
+                        : 'font-medium'
+                  }`}
+                >
+                  {fret}
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Guitar Neck */}
           <div className="fretboard-wood" data-wood={fretboardWood}>
@@ -349,6 +355,36 @@ export const RoutineFretboard: React.FC<RoutineFretboardProps> = ({
               <circle cx="10" cy="10" r="2.6" stroke="currentColor" strokeWidth="1.6" />
             </svg>
             <span>{peekNotes ? 'Peeking Notes' : 'Peek Notes'}</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={showFretNumbers}
+            onClick={onToggleShowFretNumbers}
+            title={
+              showFretNumbers
+                ? 'Hide fret numbers above the fretboard'
+                : 'Show fret numbers above the fretboard'
+            }
+            className={`inline-flex items-center gap-1.5 rounded-sm border px-[11px] py-[5px] text-[0.78rem] font-semibold transition-all ${
+              showFretNumbers
+                ? 'border-cyan/50 bg-cyan/13 text-ink-primary dark:border-cyan/50 dark:bg-cyan/13 dark:text-ink-primary'
+                : 'bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary border-white/8 hover:border-white/16 dark:border-white/8'
+            }`}
+          >
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              className="h-[15px] w-[15px] shrink-0"
+              aria-hidden="true"
+            >
+              <path
+                d="M7.5 3.5L6 16.5M14 3.5L12.5 16.5M3.5 7.5H16.5M3 12.5H16"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span>Show Fret Numbers</span>
           </button>
           {segment?.playbackOrder === 'sequenced' && (
             <span className="border-cyan/40 bg-cyan/14 text-cyan inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[0.73rem] font-semibold">

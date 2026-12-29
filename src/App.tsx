@@ -300,6 +300,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             guideToneEnabled={guideToneEnabled}
             accidentalStyle={prefs.accidentalStyle}
             fretboardWood={prefs.fretboardWood}
+            showFretNumbers={prefs.showFretNumbers}
             isRunning={metronome.isRunning}
             activeBeatIndex={metronome.activeBeatIndex}
             freePracticeConfig={prefs.freePractice}
@@ -332,6 +333,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             onToggleCountIn={() => setCountInEnabled((prev) => !prev)}
             onToggleGuideTone={() => setGuideToneEnabled((prev) => !prev)}
             onToggleRoutinePeek={() => setRoutinePeekNotes((prev) => !prev)}
+            onToggleShowFretNumbers={() => updatePrefs({ showFretNumbers: !prefs.showFretNumbers })}
             onSelectRoutine={routineLibrary.selectRoutine}
             onCreateRoutine={(routine) => {
               routineLibrary.createRoutine(routine);
@@ -377,9 +379,11 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             accidentalStyle={prefs.accidentalStyle}
             peekNotes={peekNotes}
             peekDisabled={activeView === 'test'}
+            showFretNumbers={prefs.showFretNumbers}
             onChangeNoteFilter={(noteFilter) => updatePrefs({ noteFilter })}
             onChangeAccidental={(accidentalStyle) => updatePrefs({ accidentalStyle })}
             onTogglePeek={() => setPeekNotes((prev) => !prev)}
+            onToggleShowFretNumbers={() => updatePrefs({ showFretNumbers: !prefs.showFretNumbers })}
           />
 
           <FretboardStage
@@ -388,6 +392,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             noteFilter={prefs.noteFilter}
             accidentalStyle={prefs.accidentalStyle}
             fretboardWood={prefs.fretboardWood}
+            showFretNumbers={prefs.showFretNumbers}
             peekNotes={peekNotes}
             learnRunning={learn.drill.isRunning}
             learnPhase={learn.drill.phase}

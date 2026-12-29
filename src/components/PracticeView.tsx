@@ -38,6 +38,7 @@ export interface PracticeViewProps {
   readonly guideToneEnabled: boolean;
   readonly accidentalStyle: AccidentalStyle;
   readonly fretboardWood: FretboardWoodId;
+  readonly showFretNumbers: boolean;
   readonly isRunning: boolean;
   readonly activeBeatIndex: number;
   readonly freePracticeConfig: FreePracticeConfig;
@@ -66,6 +67,7 @@ export interface PracticeViewProps {
   readonly onToggleCountIn: () => void;
   readonly onToggleGuideTone: () => void;
   readonly onToggleRoutinePeek: () => void;
+  readonly onToggleShowFretNumbers: () => void;
   readonly onSelectRoutine: (routineId: string) => void;
   readonly onCreateRoutine: (routine: Omit<PracticeRoutine, 'id' | 'isBuiltIn'>) => void;
   readonly onUpdateRoutine: (routine: PracticeRoutine) => void;
@@ -92,6 +94,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   guideToneEnabled,
   accidentalStyle,
   fretboardWood,
+  showFretNumbers,
   isRunning,
   activeBeatIndex,
   freePracticeConfig,
@@ -120,6 +123,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   onToggleCountIn,
   onToggleGuideTone,
   onToggleRoutinePeek,
+  onToggleShowFretNumbers,
   onSelectRoutine,
   onCreateRoutine,
   onUpdateRoutine,
@@ -254,6 +258,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           }
           accidentalStyle={accidentalStyle}
           fretboardWood={fretboardWood}
+          showFretNumbers={showFretNumbers}
           peekNotes={routinePeekNotes}
           pluckedStringNumber={
             practiceMode === 'free'
@@ -262,6 +267,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           }
           pluckSeq={practiceMode === 'free' ? freePracticeState.pluckSeq : routineState.pluckSeq}
           onTogglePeek={onToggleRoutinePeek}
+          onToggleShowFretNumbers={onToggleShowFretNumbers}
           onFretClick={practiceMode === 'free' ? onInspectFreePracticeFret : onInspectRoutineFret}
         />
       )}
