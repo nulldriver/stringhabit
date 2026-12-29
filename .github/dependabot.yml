@@ -13,6 +13,11 @@ updates:
           - 'vite'
           - '@vitejs/*'
       minor-and-patch:
+        patterns:
+          - '*'
+        exclude-patterns:
+          - 'vite'
+          - '@vitejs/*'
         update-types:
           - 'minor'
           - 'patch'

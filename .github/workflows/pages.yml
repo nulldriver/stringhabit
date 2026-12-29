@@ -6,6 +6,7 @@ on:
   push:
     branches-ignore:
       - 'gh-pages'
+      - 'dependabot/**'
   delete:
   workflow_call:
     inputs:
@@ -40,7 +41,7 @@ jobs:
     if: >-
       inputs.mode != '' ||
       (github.event_name == 'release' && !github.event.release.prerelease && !github.event.release.draft) ||
-      (github.event_name == 'delete' && github.event.ref_type == 'branch' && github.event.ref != 'gh-pages') ||
+      (github.event_name == 'delete' && github.event.ref_type == 'branch' && github.event.ref != 'gh-pages' && !startsWith(github.event.ref, 'dependabot/')) ||
       github.event_name == 'push' ||
       github.event_name == 'workflow_dispatch'
     permissions:
