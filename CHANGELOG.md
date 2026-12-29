@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Aligned the sharp and flat accidental buttons in the **Test** mode note answer pad directly under their corresponding natural notes.
+
 ## [2.4.0] - 2026-12-29
 
 ### Added

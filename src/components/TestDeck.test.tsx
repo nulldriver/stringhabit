@@ -127,4 +127,76 @@ describe('TestDeck', () => {
     fireEvent.click(screen.getByRole('button', { name: '5' }));
     expect(onSubmitFret).toHaveBeenCalledWith(5);
   });
+
+  it('aligns accidentals directly under their corresponding natural notes in sharp and flat modes', () => {
+    const { rerender } = render(
+      <TestDeck
+        question={unansweredFretToNote}
+        noteFilter="all"
+        accidentalStyle="sharp"
+        onSubmitNote={vi.fn()}
+        onSubmitFret={vi.fn()}
+        onReplayTone={vi.fn()}
+        onNextQuestion={vi.fn()}
+      />,
+    );
+
+    const grid = screen.getByRole('button', { name: 'C' }).parentElement!;
+    expect(grid.classList.contains('grid-cols-7')).toBe(true);
+
+    const readCells = () =>
+      Array.from(grid.children).map((el) =>
+        el.tagName === 'BUTTON'
+          ? el.textContent
+          : el.getAttribute('aria-hidden') === 'true'
+            ? null
+            : `unexpected:${el.tagName}`,
+      );
+
+    expect(readCells()).toEqual([
+      'C',
+      'D',
+      'E',
+      'F',
+      'G',
+      'A',
+      'B',
+      'C♯',
+      'D♯',
+      null,
+      'F♯',
+      'G♯',
+      'A♯',
+      null,
+    ]);
+
+    rerender(
+      <TestDeck
+        question={unansweredFretToNote}
+        noteFilter="all"
+        accidentalStyle="flat"
+        onSubmitNote={vi.fn()}
+        onSubmitFret={vi.fn()}
+        onReplayTone={vi.fn()}
+        onNextQuestion={vi.fn()}
+      />,
+    );
+
+    expect(readCells()).toEqual([
+      'C',
+      'D',
+      'E',
+      'F',
+      'G',
+      'A',
+      'B',
+      null,
+      'D♭',
+      'E♭',
+      null,
+      'G♭',
+      'A♭',
+      'B♭',
+    ]);
+  });
 });

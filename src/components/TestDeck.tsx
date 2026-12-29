@@ -30,7 +30,11 @@ export const TestDeck: React.FC<TestDeckProps> = ({
   onNextQuestion,
 }) => {
   const naturals = PITCH_CLASSES.filter((p) => p.isNatural);
-  const accidentals = PITCH_CLASSES.filter((p) => !p.isNatural);
+  const accidentalOffset = accidentalStyle === 'flat' ? 11 : 1;
+  const accidentalSlots = naturals.map((natural) => {
+    const candidate = PITCH_CLASSES[(natural.pc + accidentalOffset) % 12];
+    return candidate.isNatural ? null : candidate;
+  });
 
   let badgeLabel = '?';
   let directionTag = 'Identify the Note';
@@ -159,39 +163,39 @@ export const TestDeck: React.FC<TestDeckProps> = ({
       {question && (
         <div className="border-t border-white/8 pt-3 dark:border-white/8">
           {question.direction === 'fret-to-note' ? (
-            <div className="flex flex-col gap-1.5">
-              {[naturals, accidentals].map((row, rowIdx) => (
-                <div key={rowIdx} className="flex flex-wrap gap-1.5">
-                  {row.map((pitch) => {
-                    const disabledByFilter =
-                      (noteFilter === 'naturals' && !pitch.isNatural) ||
-                      (noteFilter === 'accidentals' && pitch.isNatural);
-                    const isCorrectChoice = question.answered && pitch.pc === question.note.pc;
-                    const isWrongChoice =
-                      question.answered && !question.wasCorrect && pitch.pc === question.userGuess;
+            <div className="grid w-full max-w-[470px] grid-cols-7 gap-1.5">
+              {[...naturals, ...accidentalSlots].map((pitch, idx) => {
+                if (!pitch) {
+                  return <span key={`spacer-${idx}`} aria-hidden="true" />;
+                }
 
-                    return (
-                      <button
-                        key={pitch.pc}
-                        type="button"
-                        disabled={disabledByFilter || question.answered}
-                        onClick={() => onSubmitNote(pitch.pc)}
-                        className={`min-w-[62px] rounded-[8px] border px-3 py-2 text-[0.86rem] font-bold transition-all ${
-                          isCorrectChoice
-                            ? 'border-emerald bg-emerald/22 text-ink-primary dark:border-emerald dark:bg-emerald/22'
-                            : isWrongChoice
-                              ? 'border-coral bg-coral/22 text-ink-primary dark:border-coral dark:bg-coral/22'
-                              : pitch.isNatural
-                                ? 'bg-elevated text-ink-primary hover:border-cyan hover:bg-hover dark:bg-elevated dark:text-ink-primary border-white/16 hover:-translate-y-px dark:border-white/16'
-                                : 'bg-surface text-ink-secondary hover:border-cyan hover:bg-hover hover:text-ink-primary dark:bg-surface dark:text-ink-secondary border-white/11 hover:-translate-y-px dark:border-white/11'
-                        }`}
-                      >
-                        {formatPitchClass(pitch.pc, accidentalStyle)}
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
+                const disabledByFilter =
+                  (noteFilter === 'naturals' && !pitch.isNatural) ||
+                  (noteFilter === 'accidentals' && pitch.isNatural);
+                const isCorrectChoice = question.answered && pitch.pc === question.note.pc;
+                const isWrongChoice =
+                  question.answered && !question.wasCorrect && pitch.pc === question.userGuess;
+
+                return (
+                  <button
+                    key={pitch.pc}
+                    type="button"
+                    disabled={disabledByFilter || question.answered}
+                    onClick={() => onSubmitNote(pitch.pc)}
+                    className={`rounded-[8px] border px-1 py-2 text-[0.86rem] font-bold transition-all sm:px-3 ${
+                      isCorrectChoice
+                        ? 'border-emerald bg-emerald/22 text-ink-primary dark:border-emerald dark:bg-emerald/22'
+                        : isWrongChoice
+                          ? 'border-coral bg-coral/22 text-ink-primary dark:border-coral dark:bg-coral/22'
+                          : pitch.isNatural
+                            ? 'bg-elevated text-ink-primary hover:border-cyan hover:bg-hover dark:bg-elevated dark:text-ink-primary border-white/16 hover:-translate-y-px dark:border-white/16'
+                            : 'bg-surface text-ink-secondary hover:border-cyan hover:bg-hover hover:text-ink-primary dark:bg-surface dark:text-ink-secondary border-white/11 hover:-translate-y-px dark:border-white/11'
+                    }`}
+                  >
+                    {formatPitchClass(pitch.pc, accidentalStyle)}
+                  </button>
+                );
+              })}
             </div>
           ) : (
             <div className="flex flex-wrap gap-1.5">
