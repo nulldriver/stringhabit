@@ -57,7 +57,16 @@ describe('FilterToolbar', () => {
       />,
     );
 
-    expect(screen.getByLabelText('Test Controls')).toBeTruthy();
+    const toolbar = screen.getByLabelText('Test Controls');
+    expect(toolbar.classList.contains('flex-wrap')).toBe(true);
+    expect(toolbar.classList.contains('lg:flex-nowrap')).toBe(false);
+
+    const statsContainer = screen.getByText('Score').parentElement!.parentElement!;
+    expect(statsContainer.classList.contains('shrink-0')).toBe(false);
+    expect(statsContainer.classList.contains('min-w-0')).toBe(true);
+    expect(statsContainer.classList.contains('max-w-full')).toBe(true);
+    expect(statsContainer.classList.contains('flex-wrap')).toBe(true);
+
     expect(screen.getByText('4 / 5')).toBeTruthy();
     expect(screen.getByText('80%')).toBeTruthy();
     expect(screen.getByText('3')).toBeTruthy();

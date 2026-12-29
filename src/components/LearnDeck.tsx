@@ -165,15 +165,13 @@ export const LearnDeck: React.FC<LearnDeckProps> = ({
           </div>
 
           <div className="min-w-0 flex-1">
-            <div
-              role="status"
-              aria-live="polite"
-              className="text-ink-primary dark:text-ink-primary truncate text-[0.86rem] font-bold"
-            >
-              {posTitle}
-            </div>
-            <div className="text-ink-secondary dark:text-ink-secondary truncate text-[0.73rem]">
-              {posSub}
+            <div role="status" aria-live="polite" aria-atomic="true">
+              <div className="text-ink-primary dark:text-ink-primary truncate text-[0.86rem] font-bold">
+                {posTitle}
+              </div>
+              <div className="text-ink-secondary dark:text-ink-secondary truncate text-[0.73rem]">
+                {posSub}
+              </div>
             </div>
             <div
               className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-white/8 dark:bg-white/8"

@@ -44,10 +44,10 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
 
   return (
     <section
-      className="bg-surface dark:bg-surface relative flex flex-wrap items-center justify-between gap-2.5 rounded-md border border-white/8 px-3.5 py-2 lg:flex-nowrap dark:border-white/8"
+      className="bg-surface dark:bg-surface relative flex flex-wrap items-center justify-between gap-2.5 rounded-md border border-white/8 px-3.5 py-2 dark:border-white/8"
       aria-label={mode === 'test' ? 'Test Controls' : 'Learn Controls'}
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-2.5 lg:flex-nowrap">
+      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
         {mode === 'test' && quizType && onChangeQuizType && (
           <>
             <div
@@ -74,7 +74,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
                 );
               })}
             </div>
-            <span className="hidden h-5 w-px shrink-0 bg-white/10 lg:block" aria-hidden="true" />
+            <span className="hidden h-5 w-px shrink-0 bg-white/10 xl:block" aria-hidden="true" />
           </>
         )}
 
@@ -103,7 +103,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
           })}
         </div>
 
-        <span className="hidden h-5 w-px shrink-0 bg-white/10 lg:block" aria-hidden="true" />
+        <span className="hidden h-5 w-px shrink-0 bg-white/10 xl:block" aria-hidden="true" />
 
         <div
           className="bg-recessed dark:bg-recessed inline-flex shrink-0 gap-0.5 rounded-sm border border-white/8 p-[3px] dark:border-white/8"
@@ -131,7 +131,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
         {mode === 'learn' ? (
           <span className="bg-recessed text-ink-secondary dark:bg-recessed dark:text-ink-secondary rounded-sm border border-white/8 px-2.5 py-1 font-mono text-[0.74rem] font-semibold whitespace-nowrap dark:border-white/8">
             Round {learnRound} · {learnIndexInRound} / {learnTotalInRound}

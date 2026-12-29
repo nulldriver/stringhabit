@@ -60,14 +60,15 @@ describe('LearnDeck', () => {
     expect(onStepNext).toHaveBeenCalledTimes(1);
   });
 
-  it('applies active amber glow border while running and shows revealed note in status readout', () => {
-    render(
+  it('applies active amber glow border while running and announces position and revealed answer atomically across mystery → revealed', () => {
+    const activeNote = getNoteAt(6, 5);
+    const { rerender } = render(
       <LearnDeck
         drill={{
           ...baseDrill,
           isRunning: true,
-          phase: 'revealed',
-          activeNote: getNoteAt(6, 5),
+          phase: 'mystery',
+          activeNote,
         }}
         accidentalStyle="sharp"
         flashDurationMs={1000}
@@ -81,9 +82,35 @@ describe('LearnDeck', () => {
 
     const section = screen.getByLabelText('Learn Mode');
     expect(section.className).toContain('border-amber/55');
-    expect(screen.getByRole('status').textContent).toBe('6th String (Low E) · Fret 5');
     expect(screen.getByRole('button', { name: /Pause/i }).getAttribute('aria-pressed')).toBe(
       'true',
     );
+
+    const status = screen.getByRole('status');
+    expect(status.getAttribute('aria-live')).toBe('polite');
+    expect(status.getAttribute('aria-atomic')).toBe('true');
+    expect(status.textContent).toContain('6th String (Low E) · Fret 5');
+    expect(status.textContent).toContain('Name the note before it reveals…');
+
+    rerender(
+      <LearnDeck
+        drill={{
+          ...baseDrill,
+          isRunning: true,
+          phase: 'revealed',
+          activeNote,
+        }}
+        accidentalStyle="sharp"
+        flashDurationMs={1000}
+        recallMs={2500}
+        onToggleRun={vi.fn()}
+        onStepNext={vi.fn()}
+        onChangeFlashPace={vi.fn()}
+        onChangeRecallDelay={vi.fn()}
+      />,
+    );
+
+    expect(status.textContent).toContain('6th String (Low E) · Fret 5');
+    expect(status.textContent).toContain('Answer: A');
   });
 });
