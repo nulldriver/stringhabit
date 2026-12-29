@@ -4,10 +4,12 @@
 
 ## Type of Change
 
-- [ ] `feat` — New feature
-- [ ] `fix` — Bug fix
-- [ ] `docs` — Documentation
-- [ ] `refactor` / `chore` / `ci` — Internal maintenance
+<!-- Keep the line(s) that apply and remove the rest: -->
+
+- `feat` — New feature
+- `fix` — Bug fix
+- `docs` — Documentation
+- `refactor` / `chore` / `ci` — Internal maintenance
 
 ## Screenshots / Screen Recording
 
