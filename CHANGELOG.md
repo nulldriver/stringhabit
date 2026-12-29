@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-29
+
 ### Added
 
 - Added **Free Practice** mode inside the **Practice** tab so you can immediately pick any scale or spider/finger warmup, choose a key or finger pattern, direction, playback order (**Linear** or **Sequenced**: **3s (1-2-3)**, **4s (1-2-3-4)**, **Thirds (1-3)**), live tempo (`40–220 BPM` slider, steppers, presets, and **Tap Tempo**), and toggle continuous **Loop** playback with the beat-synced fretboard—without creating a routine.
@@ -91,7 +93,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Responsive layouts for tablet and phone viewports, welcome onboarding modal with Help button, Feedback dialog with GitHub issue templates, and GitHub Actions workflow for GitHub Pages deployment.
 - Extracted Stitch design system (`.stitch/DESIGN.md`), project metadata (`.stitch/metadata.json`), and static UI state snapshots for v2 design iteration.
 
-[unreleased]: https://github.com/nulldriver/stringhabit/compare/v2.3.0...HEAD
+[unreleased]: https://github.com/nulldriver/stringhabit/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/nulldriver/stringhabit/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/nulldriver/stringhabit/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/nulldriver/stringhabit/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/nulldriver/stringhabit/compare/v2.0.0...v2.1.0
