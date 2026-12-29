@@ -36,7 +36,17 @@ describe('TestDeck', () => {
 
     expect(screen.queryByText('Score')).toBeNull();
     expect(screen.queryByRole('status')).toBeNull();
-    expect(screen.getByRole('heading', { name: /What note is on the 6th String/ })).toBeTruthy();
+    const heading = screen.getByRole('heading', { name: /What note is on the 6th String/ });
+    expect(heading).toBeTruthy();
+
+    const promptContainer = heading.parentElement!.parentElement!;
+    expect(promptContainer.classList.contains('basis-full')).toBe(true);
+    expect(promptContainer.classList.contains('sm:flex-1')).toBe(true);
+    expect(promptContainer.classList.contains('flex-1')).toBe(false);
+
+    const actionsContainer = screen.getByRole('button', { name: /Hear Pitch/ }).parentElement!;
+    expect(actionsContainer.classList.contains('flex-wrap')).toBe(true);
+    expect(actionsContainer.classList.contains('max-w-full')).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'A' }));
     expect(onSubmitNote).toHaveBeenCalledWith(9);

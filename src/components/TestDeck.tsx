@@ -73,7 +73,7 @@ export const TestDeck: React.FC<TestDeckProps> = ({
             : 'bg-recessed dark:bg-recessed border-white/8 dark:border-white/8'
         }`}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="flex min-w-0 basis-full items-center gap-3 sm:flex-1 sm:basis-0">
           <div
             className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] border font-mono text-[1.15rem] font-extrabold transition-all ${
               isAnswered
@@ -121,7 +121,7 @@ export const TestDeck: React.FC<TestDeckProps> = ({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex max-w-full flex-wrap items-center gap-1.5 sm:shrink-0">
           <button
             type="button"
             disabled={!question}
