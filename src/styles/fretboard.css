@@ -361,13 +361,13 @@
   background: linear-gradient(90deg, #525a66 0%, #f1f5f9 48%, #434b57 100%);
 }
 
-.settings-mini-neck .inlay-dot {
+.fretboard-wood.settings-mini-neck .inlay-dot {
   width: 10px;
   height: 10px;
   opacity: 0.88;
 }
 
-.settings-mini-neck[data-wood='maple'] .inlay-dot {
+.fretboard-wood.settings-mini-neck[data-wood='maple'] .inlay-dot {
   opacity: 0.9;
 }
 
