@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-31
+
 ### Added
 
 - Added 9 selectable fretboard position inlay styles (**Dots**, **Acrylic Trapezoids**, **MOP Blocks**, **Super Split Blocks** with authentic alternating 3-piece and 2-piece diagonal cuts, **Split Parallelograms**, **Thumbnails**, **Sharkfins**, **Crowns**, and **Offset Dots**) across **Practice**, **Learn**, and **Test**, with wood-matched contrast and persistent preference saving (including automatic migration from earlier inlay IDs).
@@ -103,7 +105,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Responsive layouts for tablet and phone viewports, welcome onboarding modal with Help button, Feedback dialog with GitHub issue templates, and GitHub Actions workflow for GitHub Pages deployment.
 - Extracted Stitch design system (`.stitch/DESIGN.md`), project metadata (`.stitch/metadata.json`), and static UI state snapshots for v2 design iteration.
 
-[unreleased]: https://github.com/nulldriver/stringhabit/compare/v2.4.0...HEAD
+[unreleased]: https://github.com/nulldriver/stringhabit/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/nulldriver/stringhabit/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/nulldriver/stringhabit/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/nulldriver/stringhabit/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/nulldriver/stringhabit/compare/v2.1.0...v2.2.0
