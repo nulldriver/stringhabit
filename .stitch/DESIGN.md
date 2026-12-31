@@ -7,16 +7,16 @@ colors:
   surface-dim: '#0c1018'
   surface-bright: '#1b2336'
   surface-container-lowest: '#0b0f17'
-  surface-container-low: '#0d121b'
+  surface-container-low: '#0d111a'
   surface-container: '#121722'
   surface-container-high: '#181f2e'
-  surface-container-highest: '#212a3d'
+  surface-container-highest: '#20293d'
   surface-variant: '#221610'
   on-surface: '#f3f6fc'
   on-surface-variant: '#9aa6be'
   inverse-surface: '#f3f6fc'
   inverse-on-surface: '#0b0e14'
-  outline: '#66738f'
+  outline: '#8c9ab5'
   outline-variant: '#2b3447'
   surface-tint: '#f59e0b'
   primary: '#f59e0b'
@@ -122,10 +122,10 @@ What gives StringHabit its unmistakable warmth and craft is the deliberate contr
 Cool, blue-tinted obsidian and midnight-slate neutrals create a layered depth hierarchy without relying on heavy drop shadows.
 
 - **Deep Studio Obsidian (`#0b0e14`)** — Base application canvas (`--bg-canvas`), paired with a radial top-center spotlight glow of **Ambient Navy Haze (`#1b2336`)** fading into the canvas.
-- **Recessed Instrument Well (`#0c1018` / `#0d121b` / `#0b0f17`)** — Sunken inner containers for segmented control tracks, the tuner cents gauge card, flash/quiz readout cards, stat pills, detent slider tracks, and text inputs.
+- **Recessed Instrument Well (`#0d111a` / `#0c1018` / `#0b0f17`)** — Sunken inner containers for segmented control tracks (`--color-recessed`), the tuner cents gauge card, flash/quiz readout cards, stat pills, detent slider tracks, and text inputs.
 - **Midnight Slate Surface (`#121722`)** — Primary deck and panel container fill (`--bg-surface`), also used at 88% opacity with a 12px backdrop blur on the top navigation bar.
 - **Elevated Rack Slate (`#181f2e`)** — Raised interactive surfaces (`--bg-surface-elevated`) for buttons, string pills, utility toggles, active segmented tabs, and fretboard string badges.
-- **Hover Steel Slate (`#212a3d`)** — Interactive hover fill (`--bg-surface-hover`) for elevated controls.
+- **Hover Steel Slate (`#20293d`)** — Interactive hover fill (`--color-hover`) for elevated controls.
 - **Hairline Translucent Borders (`rgba(255, 255, 255, 0.08)` subtle / `rgba(255, 255, 255, 0.16)` strong)** — Crisp 1px structural framing (`--border-subtle`, `--border-strong`) that separates dark surfaces cleanly.
 
 ### Accent & Interactive
@@ -137,7 +137,7 @@ Each accent color carries a distinct semantic identity across modes and companio
 ### Typography & Text Hierarchy
 - **Crisp Chalk White (`#f3f6fc`)** — Primary headings, active control labels, note names, and stat values (`--text-primary`).
 - **Cool Studio Silver (`#9aa6be`)** — Secondary descriptions, inactive tabs/buttons, status text, and hints (`--text-secondary`).
-- **Muted Slate Gray (`#66738f`)** — Uppercase section labels, fret numbers, legend copy, tick marks, and idle badges (`--text-muted`).
+- **Muted Slate Gray (`#8c9ab5`)** — Uppercase section labels, fret numbers, legend copy, tick marks, and idle badges (`--color-ink-muted`).
 - **High-Contrast Dark Inks (`#11151c`, `#062235`, `#052e16`)** — Used exclusively as button and puck text on top of bright Amber, Cyan, and Emerald gradients to guarantee effortless contrast.
 
 ### Functional States
@@ -155,7 +155,7 @@ Each accent color carries a distinct semantic identity across modes and companio
 - **Bone Ivory Nut (`#e8dec8`, gradient `#cfc3ab` → `#efe6d5` → `#b9ad96`)** — 9px tactile separator between the open-string zone and Fret 1 (`--nut-ivory`).
 - **Nickel-Silver Fret Wire (`#b6c0cf`, gradient `#6e7785` → `#e2e8f0` → `#58606e`)** — 3.5px metallic dividers marking frets 1 through 12 (`--fret-metal`).
 - **Wound Bronze & Steel Strings (`#e7d6be` → `#b59c7c` → `#63513d` wound; `#f1f5f9` → `#94a3b8` → `#475569` plain)** — Realistic string gauges that glow warm gold (`#fde68a` → `#f59e0b` → `#b45309`) when focused.
-- **Mother-of-Pearl Inlays (`#f8fafc` → `#cbd5e1` → `#94a3b8` at 24% opacity)** — Subtle circular fretboard markers at frets 3, 5, 7, 9, and double dots at the 12th-fret octave.
+- **Mother-of-Pearl Inlays (`#f8fafc` → `#cbd5e1` → `#94a3b8` at 22% opacity default; wood-tuned opacity)** — Subtle circular fretboard markers at frets 3, 5, 7, 9 (and 15, 17 on Practice fretboards), with double dots at the 12th-fret octave.
 
 ---
 
@@ -205,7 +205,7 @@ Each accent color carries a distinct semantic identity across modes and companio
 
 ### Navigation
 - **Primary 5-Tab Mode Switcher (`TopBar`)**: Recessed pill-well (`#0d111a`, `11px` radius, `4px` padding) housing **Practice** (coral dot), **Learn** (amber dot), **Test** (cyan dot), **Tuner** (violet dot), and **Metronome** (emerald dot). The active tab elevates to `--bg-surface-elevated` (`#181f2e`) with a subtle top inner highlight (`inset 0 1px 0 rgba(255,255,255,0.07)`). On the right sit an icon-only **Sound On / Muted** speaker toggle and a **Settings** gear button opening the modal with collapsible **About StringHabit** and **Fretboard** wood-picker sections.
-- **Practice Mode Single-Row Toolbar**: Compact non-wrapping toolbar sitting directly beneath the fretboard in Practice mode. Left side houses the `[Free Practice | Routines]` segmented switch plus mode-specific inline controls (Pattern `<select>` + Direction segmented switch in Free Practice; Routine `<select>` + `+ New / Edit / Copy / Delete` in Routines). Right side holds **Save as Routine…** (Free Practice) and the **Practice Options** popover trigger (`4/4 · Quarter ▾`), which opens **upward** (`bottom-[calc(100%+8px)]`) over the fretboard with **Time Signature**, **Subdivision**, **Accent Beat 1**, **Count-in (1 Bar)**, and **Guide Tone** toggles.
+- **Practice Mode Single-Row Toolbar**: Compact non-wrapping toolbar sitting directly beneath the fretboard in Practice mode. Left side houses the `[Free Practice | Routines]` segmented switch plus mode-specific inline controls (Pattern `<select>`, Direction segmented switch, and **Scale Playback Order** `<select>` — `Linear`, `Seq: 3s (1-2-3)`, `Seq: 4s (1-2-3-4)`, `Seq: Thirds (1-3)` — in Free Practice; Routine `<select>` + `+ New / Edit / Copy / Delete` in Routines). Right side holds **Save as Routine…** (Free Practice) and the **Practice Options** popover trigger (`4/4 · Quarter ▾`), which opens **upward** (`bottom-[calc(100%+8px)]`) over the fretboard with **Time Signature**, **Subdivision**, **Accent Beat 1**, **Count-in (1 Bar)**, and **Guide Tone** toggles.
 - **Segmented Mini Controls (`.segmented-mini`)**: Compact recessed wells (`9px` radius, `3px` padding) for Note Set, Accidentals, Prompt Type, Tuning Mode, Direction, and Time Signature, with `6px` inner active buttons.
 - **Floating Feedback Tab (`.feedback-tab`)**: Pinned vertically (`writing-mode: vertical-rl`) to the right viewport edge with an amber border and text; gracefully repositions inline horizontally at the bottom on mobile (`≤640px`) so it never obscures content.
 
@@ -227,8 +227,8 @@ Each accent color carries a distinct semantic identity across modes and companio
 - **Centered Studio Rack Shell**: Single vertical flex stack constrained to `max-width: 1240px`, centered with `20px 24px 36px` desktop padding and a disciplined `12px–16px` vertical gap between decks.
 - **Practice Mode Above-the-Fold Stack (1440×900)**:
   1. **TopBar** (5-tab navigation, speaker toggle, Settings gear).
-  2. **Hero: Beat-Synced Fretboard (`Frets 0–15/17`)** directly under the header bar, with **Peek Notes** on the bottom-left and the **Root note / Active beat / Start position** legend on the bottom-right (no cluttering header pills or helper text).
-  3. **Single-Row Practice Controls Toolbar** (`Mode`, inline Pattern/Direction or Routine selector/actions, `Save as Routine…`, and upward-opening **Practice Options** popover).
+  2. **Hero: Beat-Synced Fretboard (`Frets 0–15/17`)** directly under the header bar, with single inlays at frets 3, 5, 7, 9, 15, and 17 (double at 12), **Peek Notes** and **Show Fret Numbers** toggles on the bottom-left, and the **Root note / Active beat / Start position** legend on the bottom-right (no cluttering header pills or helper text).
+  3. **Single-Row Practice Controls Toolbar** (`Mode`, inline Pattern/Direction/Scale Playback Order or Routine selector/actions, `Save as Routine…`, and upward-opening **Practice Options** popover).
   4. **Compact 2-Band Playback Deck**: Band 1 pairs the 12-key strip (or Spider presets/fingers/start fret, or Routine Tempo Rounds) with compact beat indicator pads; Band 2 combines Transport (`Start`/`Space`, `Restart`, `Loop On/Off` or `← Prev` / `Next →`) with the live BPM control (readout, `−5 / −1 / +1 / +5` steppers, **Tap Tempo**, slider, and tempo chips). Routines mode adds the **Routine Exercises** checklist underneath.
 - **Multi-Column Deck Grids**:
   - *Tuner Strip*: 3-column asymmetric grid (`minmax(215px, 0.78fr) minmax(320px, 1.35fr) minmax(300px, 1.05fr)`) prioritizing the center cents gauge.

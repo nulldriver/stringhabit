@@ -143,12 +143,79 @@ describe('FretboardStage CSS classes', () => {
   });
 });
 
-describe('FretboardStage wood styling', () => {
+describe('FretboardStage wood and inlay styling', () => {
   it('applies data-wood matching fretboardWood and omits the inline wood selector', () => {
     for (const wood of ['rosewood', 'maple', 'ebony'] as const) {
       const { container, queryByRole, unmount } = renderStage({ fretboardWood: wood });
       expect(container.querySelector('.fretboard-wood')?.getAttribute('data-wood')).toBe(wood);
       expect(queryByRole('group', { name: 'Fretboard Wood' })).toBeNull();
+      unmount();
+    }
+  });
+
+  it('renders all 9 inlay styles with proper fret placement', () => {
+    const cases = [
+      { inlay: 'dots' as const, selector: '.inlay-dot', count: 6, fret1HasInlay: false },
+      {
+        inlay: 'acrylic-trapezoids' as const,
+        selector: '.inlay-acrylic-trapezoid',
+        count: 5,
+        fret1HasInlay: false,
+      },
+      {
+        inlay: 'mop-blocks' as const,
+        selector: '.inlay-mop-block',
+        count: 6,
+        fret1HasInlay: true,
+      },
+      {
+        inlay: 'super-split-blocks' as const,
+        selector: '.inlay-super-split-block',
+        count: 6,
+        fret1HasInlay: true,
+      },
+      {
+        inlay: 'split-parallelograms' as const,
+        selector: '.inlay-split-parallelogram',
+        count: 5,
+        fret1HasInlay: false,
+      },
+      {
+        inlay: 'thumbnails' as const,
+        selector: '.inlay-thumbnail',
+        count: 5,
+        fret1HasInlay: false,
+      },
+      {
+        inlay: 'sharkfins' as const,
+        selector: '.inlay-sharkfin',
+        count: 5,
+        fret1HasInlay: false,
+      },
+      {
+        inlay: 'crowns' as const,
+        selector: '.inlay-crown',
+        count: 5,
+        fret1HasInlay: false,
+      },
+      {
+        inlay: 'offset-dots' as const,
+        selector: '.inlay-dot',
+        count: 6,
+        fret1HasInlay: false,
+      },
+    ];
+
+    for (const { inlay, selector, count, fret1HasInlay } of cases) {
+      const { container, unmount } = renderStage({ fretboardInlay: inlay });
+      expect(container.querySelector('.fretboard-wood')?.getAttribute('data-inlay')).toBe(inlay);
+      expect(container.querySelectorAll(selector)).toHaveLength(count);
+      const fretSpaces = container.querySelectorAll('.fret-space-bg');
+      expect(Boolean(fretSpaces[0].querySelector(selector))).toBe(fret1HasInlay);
+      if (inlay === 'super-split-blocks') {
+        expect(container.querySelectorAll('.inlay-super-split-3')).toHaveLength(3); // 1, 5, 9
+        expect(container.querySelectorAll('.inlay-super-split-2')).toHaveLength(3); // 3, 7, 12
+      }
       unmount();
     }
   });

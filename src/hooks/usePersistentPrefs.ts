@@ -9,10 +9,13 @@ import type { AccidentalStyle, NoteFilter, TunerMode } from '../engine/theory';
 import {
   BPM_MAX,
   BPM_MIN,
+  DEFAULT_FRETBOARD_INLAY,
   DEFAULT_FRETBOARD_WOOD,
   FLASH_PACE_PRESETS,
   RECALL_DELAY_PRESETS,
+  isFretboardInlayId,
   isFretboardWoodId,
+  type FretboardInlayId,
   type FretboardWoodId,
   type PracticeMode,
   type QuizType,
@@ -40,6 +43,7 @@ export interface StringHabitPrefs {
   readonly metroSubdiv: SubdivisionValue;
   readonly metroAccentBeat1: boolean;
   readonly fretboardWood: FretboardWoodId;
+  readonly fretboardInlay: FretboardInlayId;
   readonly showFretNumbers: boolean;
   readonly practiceMode: PracticeMode;
   readonly freePractice: FreePracticeConfig;
@@ -62,11 +66,22 @@ const DEFAULT_PREFS: StringHabitPrefs = {
   metroSubdiv: 1,
   metroAccentBeat1: true,
   fretboardWood: DEFAULT_FRETBOARD_WOOD,
+  fretboardInlay: DEFAULT_FRETBOARD_INLAY,
   showFretNumbers: false,
   practiceMode: 'free',
   freePractice: DEFAULT_FREE_PRACTICE_CONFIG,
   freePracticeLoop: true,
 };
+
+function normalizeFretboardInlay(value: unknown): FretboardInlayId {
+  if (isFretboardInlayId(value)) return value;
+  if (value === 'vintage-trapezoids' || value === 'sculpted-trapezoids') {
+    return 'acrylic-trapezoids';
+  }
+  if (value === 'classic-blocks') return 'mop-blocks';
+  if (value === 'split-blocks') return 'super-split-blocks';
+  return DEFAULT_PREFS.fretboardInlay;
+}
 
 function snapToNearestMs(value: number, allowed: readonly number[]): number {
   let best = allowed[0];
@@ -150,6 +165,8 @@ function loadPrefs(): StringHabitPrefs {
       ? saved.fretboardWood
       : DEFAULT_PREFS.fretboardWood;
 
+    const fretboardInlay: FretboardInlayId = normalizeFretboardInlay(saved.fretboardInlay);
+
     const showFretNumbers =
       typeof saved.showFretNumbers === 'boolean' ? saved.showFretNumbers : false;
 
@@ -174,6 +191,7 @@ function loadPrefs(): StringHabitPrefs {
       metroSubdiv,
       metroAccentBeat1: typeof saved.metroAccentBeat1 === 'boolean' ? saved.metroAccentBeat1 : true,
       fretboardWood,
+      fretboardInlay,
       showFretNumbers,
       practiceMode,
       freePractice,

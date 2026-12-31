@@ -1,5 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { DEFAULT_FRETBOARD_WOOD, type FretboardWoodId } from '../data/presets';
+import {
+  DEFAULT_FRETBOARD_INLAY,
+  DEFAULT_FRETBOARD_WOOD,
+  type FretboardInlayId,
+  type FretboardWoodId,
+} from '../data/presets';
 import {
   getSequencePatternShortLabel,
   type PatternNote,
@@ -15,6 +20,7 @@ import {
   type FretNote,
 } from '../engine/theory';
 import type { RoutinePhase } from '../hooks/usePracticeRoutine';
+import { FretboardInlay } from './FretboardInlay';
 
 export interface RoutineFretboardProps {
   readonly ariaLabel?: string;
@@ -24,6 +30,7 @@ export interface RoutineFretboardProps {
   readonly inspectedNote: FretNote | null;
   readonly accidentalStyle: AccidentalStyle;
   readonly fretboardWood?: FretboardWoodId;
+  readonly fretboardInlay?: FretboardInlayId;
   readonly showFretNumbers: boolean;
   readonly peekNotes: boolean;
   readonly pluckedStringNumber: number | null;
@@ -34,7 +41,6 @@ export interface RoutineFretboardProps {
 }
 
 const SINGLE_INLAY_FRETS = new Set([3, 5, 7, 9, 15, 17]);
-const DOUBLE_INLAY_FRETS = new Set([12]);
 
 function buildGridTemplate(maxFret: number): string {
   const weights: string[] = [];
@@ -52,6 +58,7 @@ export const RoutineFretboard: React.FC<RoutineFretboardProps> = ({
   inspectedNote,
   accidentalStyle,
   fretboardWood = DEFAULT_FRETBOARD_WOOD,
+  fretboardInlay = DEFAULT_FRETBOARD_INLAY,
   showFretNumbers,
   peekNotes,
   pluckedStringNumber,
@@ -253,7 +260,7 @@ export const RoutineFretboard: React.FC<RoutineFretboardProps> = ({
           )}
 
           {/* Guitar Neck */}
-          <div className="fretboard-wood" data-wood={fretboardWood}>
+          <div className="fretboard-wood" data-wood={fretboardWood} data-inlay={fretboardInlay}>
             <div
               className="pointer-events-none absolute inset-0 grid"
               style={{ gridTemplateColumns }}
@@ -263,13 +270,7 @@ export const RoutineFretboard: React.FC<RoutineFretboardProps> = ({
               <div className="nut-bar" />
               {fretNumbers.map((fret) => (
                 <div key={fret} className="fret-space-bg">
-                  {SINGLE_INLAY_FRETS.has(fret) && <span className="inlay-dot single" />}
-                  {DOUBLE_INLAY_FRETS.has(fret) && (
-                    <>
-                      <span className="inlay-dot double-top" />
-                      <span className="inlay-dot double-bottom" />
-                    </>
-                  )}
+                  <FretboardInlay fret={fret} inlay={fretboardInlay} />
                 </div>
               ))}
             </div>

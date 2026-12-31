@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added 9 selectable fretboard position inlay styles (**Dots**, **Acrylic Trapezoids**, **MOP Blocks**, **Super Split Blocks** with authentic alternating 3-piece and 2-piece diagonal cuts, **Split Parallelograms**, **Thumbnails**, **Sharkfins**, **Crowns**, and **Offset Dots**) across **Practice**, **Learn**, and **Test**, with wood-matched contrast and persistent preference saving (including automatic migration from earlier inlay IDs).
+- Added 12 iconic **Guitar Presets** with brand filtering (**All**, **Gibson**, **Fender**, **More**) — **Les Paul Junior**, **Les Paul Studio**, **Les Paul Studio Session**, **Les Paul Custom**, **Les Paul Supreme**, **Fender Stratocaster (Rosewood)**, **Fender Stratocaster (Maple)**, **Gibson ES-345**, **Gretsch G6120 Nashville**, **Jackson Soloist SL1**, **Gibson SJ-200**, and **Ibanez RG Prestige** — plus a true-to-scale **Frets 1 – 12 Preview** in **Settings**.
+
 ### Changed
 
+- Redesigned **Settings** as a tabbed **Split Guitar Browser + Mix & Match** modal (**Fretboard** and **About StringHabit** tabs) pairing the brand-filtered preset browser with a 5-swatch **Fretboard Wood** picker and a 3×3 visual **Position Inlays** grid rendered on the active wood grain.
 - Aligned the sharp and flat accidental buttons in the **Test** mode note answer pad directly under their corresponding natural notes.
 
 ## [2.4.0] - 2026-12-29

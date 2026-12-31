@@ -6,6 +6,13 @@
 }
 
 .fretboard-wood {
+  --inlay-stop-1: #f8fafc;
+  --inlay-stop-2: #e2e8f0;
+  --inlay-stop-3: #cbd5e1;
+  --inlay-stroke: rgba(255, 255, 255, 0.65);
+  --inlay-inner-stroke: rgba(255, 255, 255, 0.4);
+  --inlay-split-center: rgba(11, 14, 20, 0.42);
+  --inlay-opacity-scale: 1;
   position: relative;
   border-radius: 12px;
   overflow: hidden;
@@ -26,6 +33,10 @@
 }
 
 .fretboard-wood[data-wood='ebony'] {
+  --inlay-stop-1: #ffffff;
+  --inlay-stop-2: #e2e8f0;
+  --inlay-stop-3: #cbd5e1;
+  --inlay-opacity-scale: 1.08;
   background:
     repeating-linear-gradient(
       0deg,
@@ -43,6 +54,10 @@
 }
 
 .fretboard-wood[data-wood='pau-ferro'] {
+  --inlay-stop-1: #fefce8;
+  --inlay-stop-2: #e2d9c8;
+  --inlay-stop-3: #c7bba6;
+  --inlay-opacity-scale: 1.12;
   background:
     repeating-linear-gradient(
       0deg,
@@ -67,6 +82,10 @@
 }
 
 .fretboard-wood[data-wood='roasted-maple'] {
+  --inlay-stop-1: #f5ead6;
+  --inlay-stop-2: #d6c6a8;
+  --inlay-stop-3: #ab9978;
+  --inlay-opacity-scale: 1.28;
   background:
     repeating-linear-gradient(
       0deg,
@@ -101,6 +120,13 @@
 }
 
 .fretboard-wood[data-wood='maple'] {
+  --inlay-stop-1: #37302a;
+  --inlay-stop-2: #1c1815;
+  --inlay-stop-3: #0f0d0b;
+  --inlay-stroke: rgba(255, 245, 220, 0.25);
+  --inlay-inner-stroke: rgba(255, 245, 220, 0.16);
+  --inlay-split-center: rgba(28, 24, 21, 0.24);
+  --inlay-opacity-scale: 1.65;
   background:
     repeating-linear-gradient(
       0deg,
@@ -214,6 +240,283 @@
 
 .inlay-dot.double-bottom {
   top: calc(200% / 3);
+}
+
+.inlay-dot.offset-bass {
+  top: 84%;
+}
+
+.inlay-dot.offset-treble {
+  top: 16%;
+}
+
+.inlay-dot.offset-double-top {
+  top: 16%;
+}
+
+.inlay-dot.offset-double-bottom {
+  top: 84%;
+}
+
+.inlay-shape {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5));
+}
+
+.inlay-acrylic-trapezoid {
+  width: 52%;
+  height: 68%;
+  opacity: min(0.7, calc(0.28 * var(--inlay-opacity-scale, 1)));
+}
+
+.inlay-mop-block {
+  width: 68%;
+  height: 64%;
+  opacity: min(0.7, calc(0.25 * var(--inlay-opacity-scale, 1)));
+}
+
+.inlay-super-split-block {
+  width: 68%;
+  height: 66%;
+  opacity: min(0.74, calc(0.3 * var(--inlay-opacity-scale, 1)));
+}
+
+.inlay-split-parallelogram {
+  width: 62%;
+  height: 68%;
+  opacity: min(0.72, calc(0.28 * var(--inlay-opacity-scale, 1)));
+}
+
+.inlay-thumbnail {
+  top: auto;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 64%;
+  height: 22%;
+  opacity: min(0.74, calc(0.32 * var(--inlay-opacity-scale, 1)));
+}
+
+.inlay-sharkfin {
+  width: 70%;
+  height: 72%;
+  opacity: min(0.72, calc(0.28 * var(--inlay-opacity-scale, 1)));
+}
+
+.inlay-crown {
+  width: 64%;
+  height: 66%;
+  opacity: min(0.72, calc(0.28 * var(--inlay-opacity-scale, 1)));
+}
+
+/* Settings modal: true-to-scale Frets 1-12 live preview & preset/inlay picker thumbnails */
+.settings-mini-neck {
+  height: 164px;
+  border-radius: 8px;
+  display: grid;
+  grid-template-columns: 8px 1.24fr 1.19fr 1.14fr 1.1fr 1.06fr 1.02fr 0.99fr 0.96fr 0.93fr 0.9fr 0.88fr 0.86fr;
+  grid-template-rows: 100%;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+.settings-mini-nut {
+  background: linear-gradient(90deg, #cfc3ab 0%, #efe6d5 48%, #b9ad96 100%);
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.55);
+  z-index: 2;
+}
+
+.settings-mini-neck[data-wood='maple'] .settings-mini-nut {
+  background: linear-gradient(90deg, #bfb299 0%, #f2ead9 48%, #9e917a 100%);
+}
+
+.settings-mini-fret {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.settings-mini-fret::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -1.5px;
+  width: 2.5px;
+  background: linear-gradient(90deg, #6e7785 0%, #e2e8f0 48%, #58606e 100%);
+  box-shadow: 1px 0 4px rgba(0, 0, 0, 0.55);
+  z-index: 2;
+}
+
+.settings-mini-fret:last-child::after {
+  display: none;
+}
+
+.settings-mini-neck[data-wood='maple'] .settings-mini-fret::after {
+  background: linear-gradient(90deg, #525a66 0%, #f1f5f9 48%, #434b57 100%);
+}
+
+.settings-mini-neck .inlay-dot {
+  width: 10px;
+  height: 10px;
+  opacity: 0.88;
+}
+
+.settings-mini-neck[data-wood='maple'] .inlay-dot {
+  opacity: 0.9;
+}
+
+.settings-mini-neck .inlay-shape {
+  opacity: 0.88;
+}
+
+.settings-mini-neck .inlay-acrylic-trapezoid {
+  width: 56%;
+  height: 68%;
+}
+
+.settings-mini-neck .inlay-mop-block {
+  width: 66%;
+  height: 66%;
+}
+
+.settings-mini-neck .inlay-super-split-block {
+  width: 66%;
+  height: 68%;
+}
+
+.settings-mini-neck .inlay-split-parallelogram {
+  width: 62%;
+  height: 68%;
+}
+
+.settings-mini-neck .inlay-thumbnail {
+  width: 64%;
+  height: 22%;
+}
+
+.settings-mini-neck .inlay-sharkfin {
+  width: 68%;
+  height: 70%;
+}
+
+.settings-mini-neck .inlay-crown {
+  width: 64%;
+  height: 66%;
+}
+
+.settings-mini-strings {
+  position: absolute;
+  inset: 14px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.settings-mini-string {
+  width: 100%;
+  background: linear-gradient(180deg, rgba(248, 250, 252, 0.85), rgba(148, 163, 184, 0.55));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.settings-mini-neck[data-wood='maple'] .settings-mini-string {
+  background: linear-gradient(180deg, rgba(241, 245, 249, 0.9), rgba(71, 85, 105, 0.75));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.72);
+}
+
+.settings-mini-fret-nums {
+  display: grid;
+  grid-template-columns: 8px 1.24fr 1.19fr 1.14fr 1.1fr 1.06fr 1.02fr 0.99fr 0.96fr 0.93fr 0.9fr 0.88fr 0.86fr;
+  margin-top: -2px;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  line-height: 1;
+  text-align: center;
+  user-select: none;
+}
+
+.inlay-preset-badge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.inlay-thumb-well {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.inlay-preset-badge.fretboard-wood {
+  border-radius: 5px;
+}
+
+.inlay-thumb-well.fretboard-wood {
+  border-radius: 6px;
+}
+
+.inlay-thumb-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, var(--inlay-stop-1) 0%, var(--inlay-stop-3) 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.inlay-thumb-dot.offset {
+  align-self: flex-end;
+  margin-bottom: 5px;
+}
+
+.inlay-thumb-svg {
+  width: 15px;
+  height: 22px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
+.inlay-thumb-svg.inlay-thumbnail {
+  position: static;
+  transform: none;
+  align-self: flex-end;
+  width: 18px;
+  height: 11px;
+  opacity: 0.92;
+}
+
+.inlay-thumb-svg.inlay-acrylic-trapezoid,
+.inlay-thumb-svg.inlay-mop-block,
+.inlay-thumb-svg.inlay-super-split-block,
+.inlay-thumb-svg.inlay-split-parallelogram,
+.inlay-thumb-svg.inlay-sharkfin,
+.inlay-thumb-svg.inlay-crown {
+  position: static;
+  transform: none;
+  width: 15px;
+  height: 22px;
+  opacity: 0.92;
 }
 
 .string-row {

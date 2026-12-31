@@ -300,6 +300,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             guideToneEnabled={guideToneEnabled}
             accidentalStyle={prefs.accidentalStyle}
             fretboardWood={prefs.fretboardWood}
+            fretboardInlay={prefs.fretboardInlay}
             showFretNumbers={prefs.showFretNumbers}
             isRunning={metronome.isRunning}
             activeBeatIndex={metronome.activeBeatIndex}
@@ -380,6 +381,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             noteFilter={prefs.noteFilter}
             accidentalStyle={prefs.accidentalStyle}
             fretboardWood={prefs.fretboardWood}
+            fretboardInlay={prefs.fretboardInlay}
             showFretNumbers={prefs.showFretNumbers}
             peekNotes={peekNotes}
             learnRunning={learn.drill.isRunning}
@@ -490,9 +492,13 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
         key={settingsSession}
         open={settingsOpen}
         fretboardWood={prefs.fretboardWood}
+        fretboardInlay={prefs.fretboardInlay}
         defaultAboutOpen={settingsDefaultAbout}
-        defaultFretboardOpen={!settingsDefaultAbout}
         onChangeFretboardWood={(fretboardWood) => updatePrefs({ fretboardWood })}
+        onChangeFretboardInlay={(fretboardInlay) => updatePrefs({ fretboardInlay })}
+        onSelectBuild={(fretboardWood, fretboardInlay) =>
+          updatePrefs({ fretboardWood, fretboardInlay })
+        }
         onClose={handleCloseSettings}
       />
     </div>
