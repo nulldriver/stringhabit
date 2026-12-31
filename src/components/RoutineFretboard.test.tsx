@@ -95,15 +95,32 @@ describe('RoutineFretboard', () => {
     expect(onTogglePeek).toHaveBeenCalledTimes(1);
   });
 
-  it('applies the selected fretboard wood color via data-wood attribute', () => {
+  it('applies the selected fretboard wood and inlay styles via data attributes', () => {
     const { container, unmount } = renderBoard();
     expect(container.querySelector('.fretboard-wood')?.getAttribute('data-wood')).toBe('rosewood');
+    expect(container.querySelector('.fretboard-wood')?.getAttribute('data-inlay')).toBe('dots');
     unmount();
 
-    const maple = renderBoard({ fretboardWood: 'maple' });
+    const maple = renderBoard({ fretboardWood: 'maple', fretboardInlay: 'mop-blocks' });
     expect(maple.container.querySelector('.fretboard-wood')?.getAttribute('data-wood')).toBe(
       'maple',
     );
+    expect(maple.container.querySelector('.fretboard-wood')?.getAttribute('data-inlay')).toBe(
+      'mop-blocks',
+    );
+    expect(maple.container.querySelectorAll('.inlay-mop-block')).toHaveLength(7); // 1, 3, 5, 7, 9, 12, 15
+    expect(maple.container.querySelectorAll('.inlay-dot')).toHaveLength(0);
+    maple.unmount();
+
+    const traps = renderBoard({ fretboardInlay: 'acrylic-trapezoids' });
+    expect(traps.container.querySelectorAll('.inlay-acrylic-trapezoid')).toHaveLength(6); // 3, 5, 7, 9, 12, 15
+    expect(traps.container.querySelectorAll('.fret-space-bg')[0].querySelector('svg')).toBeNull();
+    traps.unmount();
+
+    const split = renderBoard({ fretboardInlay: 'super-split-blocks' });
+    expect(split.container.querySelectorAll('.inlay-super-split-block')).toHaveLength(7);
+    expect(split.container.querySelectorAll('.inlay-super-split-3')).toHaveLength(4); // 1, 5, 9, 15
+    expect(split.container.querySelectorAll('.inlay-super-split-2')).toHaveLength(3); // 3, 7, 12
   });
 
   it('keeps the fret cell mounted and focused while re-keying only the string wire on pluck', () => {

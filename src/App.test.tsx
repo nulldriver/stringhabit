@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
 
@@ -158,5 +158,75 @@ describe('Fretboard-first layout and Show Fret Numbers across Practice, Learn, a
       showFretNumbers: boolean;
     };
     expect(savedAfter.showFretNumbers).toBe(false);
+  });
+
+  it('applies Guitar Presets and custom inlays from Settings across Practice, Learn, and Test', () => {
+    render(<App initialView="practice" />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Settings' }));
+    const dialog = screen.getByRole('dialog', { name: 'Settings' });
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /Les Paul Supreme/ }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+
+    const practiceBoard = screen.getByLabelText('Free Practice Fretboard');
+    expect(practiceBoard.querySelector('.fretboard-wood')?.getAttribute('data-wood')).toBe('ebony');
+    expect(practiceBoard.querySelector('.fretboard-wood')?.getAttribute('data-inlay')).toBe(
+      'super-split-blocks',
+    );
+    expect(practiceBoard.querySelectorAll('.inlay-super-split-block')).toHaveLength(7);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Settings' }));
+    const dialogAgain = screen.getByRole('dialog', { name: 'Settings' });
+    fireEvent.click(within(dialogAgain).getByRole('button', { name: 'Sharkfins' }));
+    fireEvent.click(within(dialogAgain).getByRole('button', { name: 'Done' }));
+
+    const saved = JSON.parse(localStorage.getItem('stringhabit_prefs_v1')!) as {
+      fretboardWood: string;
+      fretboardInlay: string;
+    };
+    expect(saved.fretboardWood).toBe('ebony');
+    expect(saved.fretboardInlay).toBe('sharkfins');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Learn' }));
+    const learnBoard = screen.getByLabelText('6-String Guitar Fretboard');
+    expect(learnBoard.querySelector('.fretboard-wood')?.getAttribute('data-inlay')).toBe(
+      'sharkfins',
+    );
+    expect(learnBoard.querySelectorAll('.inlay-sharkfin')).toHaveLength(5);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Test' }));
+    const testBoard = screen.getByLabelText('6-String Guitar Fretboard');
+    expect(testBoard.querySelector('.fretboard-wood')?.getAttribute('data-inlay')).toBe(
+      'sharkfins',
+    );
+    expect(testBoard.querySelectorAll('.inlay-sharkfin')).toHaveLength(5);
+  });
+
+  it('preserves the chosen preset identity when reopening Settings', () => {
+    render(<App initialView="practice" />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Settings' }));
+    const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: /Fender Stratocaster \(Rosewood\)/ }),
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Settings' }));
+    const reopened = screen.getByRole('dialog', { name: 'Settings' });
+    expect(
+      within(reopened)
+        .getByRole('button', { name: /Fender Stratocaster \(Rosewood\)/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(
+      within(reopened)
+        .getByRole('button', { name: /Les Paul Junior/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('false');
+    expect(
+      within(reopened).getByText('Fender Stratocaster (Rosewood) · Rosewood · White Dots'),
+    ).toBeTruthy();
   });
 });

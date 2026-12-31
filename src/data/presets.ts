@@ -56,6 +56,154 @@ export function isFretboardWoodId(value: unknown): value is FretboardWoodId {
   return FRETBOARD_WOOD_OPTIONS.some((option) => option.id === value);
 }
 
+export type FretboardInlayId =
+  | 'dots'
+  | 'acrylic-trapezoids'
+  | 'mop-blocks'
+  | 'super-split-blocks'
+  | 'split-parallelograms'
+  | 'thumbnails'
+  | 'sharkfins'
+  | 'crowns'
+  | 'offset-dots';
+
+export interface FretboardInlayOption {
+  readonly id: FretboardInlayId;
+  readonly label: string;
+}
+
+export const DEFAULT_FRETBOARD_INLAY: FretboardInlayId = 'dots';
+
+export const FRETBOARD_INLAY_OPTIONS: readonly FretboardInlayOption[] = [
+  { id: 'dots', label: 'Dots' },
+  { id: 'acrylic-trapezoids', label: 'Acrylic Trapezoids' },
+  { id: 'mop-blocks', label: 'MOP Blocks' },
+  { id: 'super-split-blocks', label: 'Super Split Blocks' },
+  { id: 'split-parallelograms', label: 'Split Parallelograms' },
+  { id: 'thumbnails', label: 'Thumbnails' },
+  { id: 'sharkfins', label: 'Sharkfins' },
+  { id: 'crowns', label: 'Crowns' },
+  { id: 'offset-dots', label: 'Offset Dots' },
+];
+
+export function isFretboardInlayId(value: unknown): value is FretboardInlayId {
+  return FRETBOARD_INLAY_OPTIONS.some((option) => option.id === value);
+}
+
+export type GuitarBrand = 'Gibson' | 'Fender' | 'Gretsch' | 'Jackson' | 'Ibanez';
+
+export interface GuitarBuildPreset {
+  readonly id: string;
+  readonly brand: GuitarBrand;
+  readonly label: string;
+  readonly subtitle: string;
+  readonly wood: FretboardWoodId;
+  readonly inlay: FretboardInlayId;
+}
+
+export const GUITAR_BUILD_PRESETS: readonly GuitarBuildPreset[] = [
+  {
+    id: 'les-paul-junior',
+    brand: 'Gibson',
+    label: 'Les Paul Junior',
+    subtitle: 'Rosewood · Acrylic Dots',
+    wood: 'rosewood',
+    inlay: 'dots',
+  },
+  {
+    id: 'les-paul-studio',
+    brand: 'Gibson',
+    label: 'Les Paul Studio',
+    subtitle: 'Rosewood · Acrylic Trapezoids',
+    wood: 'rosewood',
+    inlay: 'acrylic-trapezoids',
+  },
+  {
+    id: 'les-paul-studio-session',
+    brand: 'Gibson',
+    label: 'Les Paul Studio Session',
+    subtitle: 'Ebony · Acrylic Trapezoids',
+    wood: 'ebony',
+    inlay: 'acrylic-trapezoids',
+  },
+  {
+    id: 'les-paul-custom',
+    brand: 'Gibson',
+    label: 'Les Paul Custom',
+    subtitle: 'Ebony · MOP Blocks',
+    wood: 'ebony',
+    inlay: 'mop-blocks',
+  },
+  {
+    id: 'les-paul-supreme',
+    brand: 'Gibson',
+    label: 'Les Paul Supreme',
+    subtitle: 'Ebony · MOP Super Split Blocks',
+    wood: 'ebony',
+    inlay: 'super-split-blocks',
+  },
+  {
+    id: 'fender-strat-rosewood',
+    brand: 'Fender',
+    label: 'Fender Stratocaster (Rosewood)',
+    subtitle: 'Rosewood · White Dots',
+    wood: 'rosewood',
+    inlay: 'dots',
+  },
+  {
+    id: 'fender-strat-maple',
+    brand: 'Fender',
+    label: 'Fender Stratocaster (Maple)',
+    subtitle: 'Maple · Black Dots',
+    wood: 'maple',
+    inlay: 'dots',
+  },
+  {
+    id: 'gibson-es-345',
+    brand: 'Gibson',
+    label: 'Gibson ES-345',
+    subtitle: 'Rosewood · Split Parallelograms',
+    wood: 'rosewood',
+    inlay: 'split-parallelograms',
+  },
+  {
+    id: 'gretsch-g6120',
+    brand: 'Gretsch',
+    label: 'Gretsch G6120 Nashville',
+    subtitle: 'Ebony · Neo-Classic Thumbnails',
+    wood: 'ebony',
+    inlay: 'thumbnails',
+  },
+  {
+    id: 'jackson-soloist',
+    brand: 'Jackson',
+    label: 'Jackson Soloist SL1',
+    subtitle: 'Ebony · Sharkfins',
+    wood: 'ebony',
+    inlay: 'sharkfins',
+  },
+  {
+    id: 'gibson-sj-200',
+    brand: 'Gibson',
+    label: 'Gibson SJ-200',
+    subtitle: 'Rosewood · Graduated Crowns',
+    wood: 'rosewood',
+    inlay: 'crowns',
+  },
+  {
+    id: 'ibanez-rg-prestige',
+    brand: 'Ibanez',
+    label: 'Ibanez RG Prestige',
+    subtitle: 'Roasted Maple · Offset Dots',
+    wood: 'roasted-maple',
+    inlay: 'offset-dots',
+  },
+];
+
+export function isGuitarBuildPresetId(value: unknown): value is string {
+  return GUITAR_BUILD_PRESETS.some((preset) => preset.id === value);
+}
+
 export interface AppTabItem {
   readonly id: AppView;
   readonly label: string;

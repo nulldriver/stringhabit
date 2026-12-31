@@ -9,7 +9,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { TestDeck } from './components/TestDeck';
 import { TopBar } from './components/TopBar';
 import { TunerView } from './components/TunerView';
-import type { AppView, PracticeMode } from './data/presets';
+import { GUITAR_BUILD_PRESETS, type AppView, type PracticeMode } from './data/presets';
 import type { FretNote } from './engine/theory';
 import { useFreePractice } from './hooks/useFreePractice';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
@@ -300,6 +300,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             guideToneEnabled={guideToneEnabled}
             accidentalStyle={prefs.accidentalStyle}
             fretboardWood={prefs.fretboardWood}
+            fretboardInlay={prefs.fretboardInlay}
             showFretNumbers={prefs.showFretNumbers}
             isRunning={metronome.isRunning}
             activeBeatIndex={metronome.activeBeatIndex}
@@ -380,6 +381,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             noteFilter={prefs.noteFilter}
             accidentalStyle={prefs.accidentalStyle}
             fretboardWood={prefs.fretboardWood}
+            fretboardInlay={prefs.fretboardInlay}
             showFretNumbers={prefs.showFretNumbers}
             peekNotes={peekNotes}
             learnRunning={learn.drill.isRunning}
@@ -490,9 +492,32 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
         key={settingsSession}
         open={settingsOpen}
         fretboardWood={prefs.fretboardWood}
+        fretboardInlay={prefs.fretboardInlay}
+        fretboardPreset={prefs.fretboardPreset}
         defaultAboutOpen={settingsDefaultAbout}
-        defaultFretboardOpen={!settingsDefaultAbout}
-        onChangeFretboardWood={(fretboardWood) => updatePrefs({ fretboardWood })}
+        onChangeFretboardWood={(fretboardWood) => {
+          const activePreset = GUITAR_BUILD_PRESETS.find((p) => p.id === prefs.fretboardPreset);
+          const fretboardPreset =
+            activePreset &&
+            activePreset.wood === fretboardWood &&
+            activePreset.inlay === prefs.fretboardInlay
+              ? activePreset.id
+              : null;
+          updatePrefs({ fretboardWood, fretboardPreset });
+        }}
+        onChangeFretboardInlay={(fretboardInlay) => {
+          const activePreset = GUITAR_BUILD_PRESETS.find((p) => p.id === prefs.fretboardPreset);
+          const fretboardPreset =
+            activePreset &&
+            activePreset.wood === prefs.fretboardWood &&
+            activePreset.inlay === fretboardInlay
+              ? activePreset.id
+              : null;
+          updatePrefs({ fretboardInlay, fretboardPreset });
+        }}
+        onSelectBuild={(fretboardWood, fretboardInlay, presetId) =>
+          updatePrefs({ fretboardWood, fretboardInlay, fretboardPreset: presetId ?? null })
+        }
         onClose={handleCloseSettings}
       />
     </div>

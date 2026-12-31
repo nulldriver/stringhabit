@@ -4,6 +4,7 @@ import {
   SUBDIVISION_OPTIONS,
   TIME_SIGNATURES,
   TIME_SIGNATURE_MAP,
+  type FretboardInlayId,
   type FretboardWoodId,
   type PracticeMode,
   type SubdivisionValue,
@@ -38,6 +39,7 @@ export interface PracticeViewProps {
   readonly guideToneEnabled: boolean;
   readonly accidentalStyle: AccidentalStyle;
   readonly fretboardWood: FretboardWoodId;
+  readonly fretboardInlay?: FretboardInlayId;
   readonly showFretNumbers: boolean;
   readonly isRunning: boolean;
   readonly activeBeatIndex: number;
@@ -94,6 +96,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   guideToneEnabled,
   accidentalStyle,
   fretboardWood,
+  fretboardInlay,
   showFretNumbers,
   isRunning,
   activeBeatIndex,
@@ -258,6 +261,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           }
           accidentalStyle={accidentalStyle}
           fretboardWood={fretboardWood}
+          fretboardInlay={fretboardInlay}
           showFretNumbers={showFretNumbers}
           peekNotes={routinePeekNotes}
           pluckedStringNumber={

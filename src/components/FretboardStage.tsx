@@ -1,7 +1,11 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { FRET_NUMBERS, type FretboardWoodId } from '../data/presets';
 import {
-  INLAY_DOUBLE_FRETS,
+  DEFAULT_FRETBOARD_INLAY,
+  FRET_NUMBERS,
+  type FretboardInlayId,
+  type FretboardWoodId,
+} from '../data/presets';
+import {
   INLAY_SINGLE_FRETS,
   MARKER_FRETS,
   STRINGS,
@@ -16,6 +20,7 @@ import {
 } from '../engine/theory';
 import type { LearnPhase } from '../hooks/useLearnDrill';
 import type { QuizQuestion } from '../hooks/useQuiz';
+import { FretboardInlay } from './FretboardInlay';
 
 export interface FretboardStageProps {
   readonly mode: 'learn' | 'test';
@@ -23,6 +28,7 @@ export interface FretboardStageProps {
   readonly noteFilter: NoteFilter;
   readonly accidentalStyle: AccidentalStyle;
   readonly fretboardWood: FretboardWoodId;
+  readonly fretboardInlay?: FretboardInlayId;
   readonly showFretNumbers: boolean;
   readonly peekNotes: boolean;
   readonly learnRunning: boolean;
@@ -56,6 +62,7 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
   noteFilter,
   accidentalStyle,
   fretboardWood,
+  fretboardInlay = DEFAULT_FRETBOARD_INLAY,
   showFretNumbers,
   peekNotes,
   learnRunning,
@@ -272,7 +279,7 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
           )}
 
           {/* Guitar Neck */}
-          <div className="fretboard-wood" data-wood={fretboardWood}>
+          <div className="fretboard-wood" data-wood={fretboardWood} data-inlay={fretboardInlay}>
             {/* Background Columns & Inlays */}
             <div
               className="fret-columns-layer fret-grid-template pointer-events-none absolute inset-0"
@@ -282,13 +289,7 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
               <div className="nut-bar" />
               {FRET_NUMBERS.map((fret) => (
                 <div key={fret} className="fret-space-bg">
-                  {INLAY_SINGLE_FRETS.includes(fret) && <span className="inlay-dot single" />}
-                  {INLAY_DOUBLE_FRETS.includes(fret) && (
-                    <>
-                      <span className="inlay-dot double-top" />
-                      <span className="inlay-dot double-bottom" />
-                    </>
-                  )}
+                  <FretboardInlay fret={fret} inlay={fretboardInlay} />
                 </div>
               ))}
             </div>

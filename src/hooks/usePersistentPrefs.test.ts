@@ -38,6 +38,8 @@ describe('usePersistentPrefs', () => {
       metroSubdiv: 1,
       metroAccentBeat1: true,
       fretboardWood: 'rosewood',
+      fretboardInlay: 'dots',
+      fretboardPreset: null,
       showFretNumbers: false,
       practiceMode: 'free',
       freePractice: DEFAULT_FREE_PRACTICE_CONFIG,
@@ -56,6 +58,8 @@ describe('usePersistentPrefs', () => {
         soundEnabled: false,
         metroBpm: 132,
         fretboardWood: 'maple',
+        fretboardInlay: 'super-split-blocks',
+        fretboardPreset: null,
         showFretNumbers: true,
         practiceMode: 'routine',
         freePracticeLoop: false,
@@ -76,6 +80,7 @@ describe('usePersistentPrefs', () => {
     expect(result.current.prefs.soundEnabled).toBe(false);
     expect(result.current.prefs.metroBpm).toBe(132);
     expect(result.current.prefs.fretboardWood).toBe('maple');
+    expect(result.current.prefs.fretboardInlay).toBe('super-split-blocks');
     expect(result.current.prefs.showFretNumbers).toBe(true);
     expect(result.current.prefs.practiceMode).toBe('routine');
     expect(result.current.prefs.freePracticeLoop).toBe(false);
@@ -89,6 +94,7 @@ describe('usePersistentPrefs', () => {
     expect(saved.soundEnabled).toBe(false);
     expect(saved.metroBpm).toBe(132);
     expect(saved.fretboardWood).toBe('maple');
+    expect(saved.fretboardInlay).toBe('super-split-blocks');
     expect(saved.showFretNumbers).toBe(true);
     expect(saved.practiceMode).toBe('routine');
     expect(saved.freePracticeLoop).toBe(false);
@@ -105,6 +111,7 @@ describe('usePersistentPrefs', () => {
         noteFilter: 'invalid',
         quizType: 'unknown',
         fretboardWood: 'plastic',
+        fretboardInlay: 'stars',
         showFretNumbers: 'yes',
         practiceMode: 'bogus',
         freePracticeLoop: 'yes',
@@ -119,6 +126,7 @@ describe('usePersistentPrefs', () => {
     expect(result.current.prefs.noteFilter).toBe('all');
     expect(result.current.prefs.quizType).toBe('mixed');
     expect(result.current.prefs.fretboardWood).toBe('rosewood');
+    expect(result.current.prefs.fretboardInlay).toBe('dots');
     expect(result.current.prefs.showFretNumbers).toBe(false);
     expect(result.current.prefs.practiceMode).toBe('free');
     expect(result.current.prefs.freePracticeLoop).toBe(true);
@@ -134,6 +142,59 @@ describe('usePersistentPrefs', () => {
     expect(result.current.prefs.selectedStrings).toEqual([6]);
     expect(result.current.prefs.metroBpm).toBe(100);
     expect(result.current.prefs.recallMs).toBe(2500);
+  });
+
+  it('persists valid matching fretboardPreset and clears invalid or mismatched presets', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        fretboardWood: 'rosewood',
+        fretboardInlay: 'dots',
+        fretboardPreset: 'fender-strat-rosewood',
+      }),
+    );
+    const valid = renderHook(() => usePersistentPrefs());
+    expect(valid.result.current.prefs.fretboardPreset).toBe('fender-strat-rosewood');
+    valid.unmount();
+
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        fretboardWood: 'ebony',
+        fretboardInlay: 'dots',
+        fretboardPreset: 'fender-strat-rosewood',
+      }),
+    );
+    const mismatched = renderHook(() => usePersistentPrefs());
+    expect(mismatched.result.current.prefs.fretboardPreset).toBeNull();
+    mismatched.unmount();
+
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        fretboardWood: 'rosewood',
+        fretboardInlay: 'dots',
+        fretboardPreset: 'does-not-exist',
+      }),
+    );
+    const unknown = renderHook(() => usePersistentPrefs());
+    expect(unknown.result.current.prefs.fretboardPreset).toBeNull();
+  });
+
+  it('migrates legacy inlay IDs to the consolidated inlay set', () => {
+    const migrations = [
+      ['vintage-trapezoids', 'acrylic-trapezoids'],
+      ['sculpted-trapezoids', 'acrylic-trapezoids'],
+      ['classic-blocks', 'mop-blocks'],
+      ['split-blocks', 'super-split-blocks'],
+    ] as const;
+
+    for (const [legacyId, expectedId] of migrations) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ fretboardInlay: legacyId }));
+      const { result, unmount } = renderHook(() => usePersistentPrefs());
+      expect(result.current.prefs.fretboardInlay).toBe(expectedId);
+      unmount();
+    }
   });
 
   it('migrates preferences saved under the legacy fretflow_prefs_v1 key', () => {
