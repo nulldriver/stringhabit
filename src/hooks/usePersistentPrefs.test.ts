@@ -39,6 +39,7 @@ describe('usePersistentPrefs', () => {
       metroAccentBeat1: true,
       fretboardWood: 'rosewood',
       fretboardInlay: 'dots',
+      fretboardPreset: null,
       showFretNumbers: false,
       practiceMode: 'free',
       freePractice: DEFAULT_FREE_PRACTICE_CONFIG,
@@ -58,6 +59,7 @@ describe('usePersistentPrefs', () => {
         metroBpm: 132,
         fretboardWood: 'maple',
         fretboardInlay: 'super-split-blocks',
+        fretboardPreset: null,
         showFretNumbers: true,
         practiceMode: 'routine',
         freePracticeLoop: false,
@@ -140,6 +142,43 @@ describe('usePersistentPrefs', () => {
     expect(result.current.prefs.selectedStrings).toEqual([6]);
     expect(result.current.prefs.metroBpm).toBe(100);
     expect(result.current.prefs.recallMs).toBe(2500);
+  });
+
+  it('persists valid matching fretboardPreset and clears invalid or mismatched presets', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        fretboardWood: 'rosewood',
+        fretboardInlay: 'dots',
+        fretboardPreset: 'fender-strat-rosewood',
+      }),
+    );
+    const valid = renderHook(() => usePersistentPrefs());
+    expect(valid.result.current.prefs.fretboardPreset).toBe('fender-strat-rosewood');
+    valid.unmount();
+
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        fretboardWood: 'ebony',
+        fretboardInlay: 'dots',
+        fretboardPreset: 'fender-strat-rosewood',
+      }),
+    );
+    const mismatched = renderHook(() => usePersistentPrefs());
+    expect(mismatched.result.current.prefs.fretboardPreset).toBeNull();
+    mismatched.unmount();
+
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        fretboardWood: 'rosewood',
+        fretboardInlay: 'dots',
+        fretboardPreset: 'does-not-exist',
+      }),
+    );
+    const unknown = renderHook(() => usePersistentPrefs());
+    expect(unknown.result.current.prefs.fretboardPreset).toBeNull();
   });
 
   it('migrates legacy inlay IDs to the consolidated inlay set', () => {

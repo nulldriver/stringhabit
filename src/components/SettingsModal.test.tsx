@@ -110,8 +110,8 @@ describe('SettingsModal', () => {
       name: /Fender Stratocaster \(Rosewood\)/,
     });
     fireEvent.click(stratRosewoodBtn);
-    expect(onSelectBuild).toHaveBeenCalledWith('rosewood', 'dots');
     expect(stratRosewoodBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(onSelectBuild).toHaveBeenCalledWith('rosewood', 'dots', 'fender-strat-rosewood');
 
     fireEvent.click(within(filterGroup).getByRole('button', { name: 'More' }));
     expect(within(presetGroup).getAllByRole('button')).toHaveLength(3);
@@ -120,7 +120,67 @@ describe('SettingsModal', () => {
     expect(within(presetGroup).getAllByRole('button')).toHaveLength(12);
 
     fireEvent.click(within(presetGroup).getByRole('button', { name: /Les Paul Supreme/ }));
-    expect(onSelectBuild).toHaveBeenCalledWith('ebony', 'super-split-blocks');
+    expect(onSelectBuild).toHaveBeenCalledWith('ebony', 'super-split-blocks', 'les-paul-supreme');
+  });
+
+  it('highlights the passed fretboardPreset prop even when another preset shares the same wood and inlay', () => {
+    renderModal({
+      fretboardWood: 'rosewood',
+      fretboardInlay: 'dots',
+      fretboardPreset: 'fender-strat-rosewood',
+    });
+
+    const presetGroup = screen.getByRole('group', { name: 'Guitar Presets' });
+    expect(
+      within(presetGroup)
+        .getByRole('button', { name: /Fender Stratocaster \(Rosewood\)/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(
+      within(presetGroup)
+        .getByRole('button', { name: /Les Paul Junior/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('false');
+    expect(screen.getByText('Fender Stratocaster (Rosewood) · Rosewood · White Dots')).toBeTruthy();
+  });
+
+  it('supports roving tabIndex and Arrow/Home/End keyboard navigation between tabs', () => {
+    renderModal({ defaultAboutOpen: false });
+
+    const fretboardTab = screen.getByRole('tab', { name: 'Fretboard' });
+    const aboutTab = screen.getByRole('tab', { name: 'About StringHabit' });
+
+    expect(fretboardTab.getAttribute('tabindex')).toBe('0');
+    expect(aboutTab.getAttribute('tabindex')).toBe('-1');
+
+    fretboardTab.focus();
+    fireEvent.keyDown(fretboardTab, { key: 'ArrowRight' });
+    expect(aboutTab.getAttribute('aria-selected')).toBe('true');
+    expect(aboutTab.getAttribute('tabindex')).toBe('0');
+    expect(fretboardTab.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(aboutTab);
+
+    fireEvent.keyDown(aboutTab, { key: 'ArrowLeft' });
+    expect(fretboardTab.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(fretboardTab);
+
+    fireEvent.keyDown(fretboardTab, { key: 'End' });
+    expect(aboutTab.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(aboutTab);
+
+    fireEvent.keyDown(aboutTab, { key: 'Home' });
+    expect(fretboardTab.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(fretboardTab);
+  });
+
+  it('uses a viewport-constrained scrollable body so controls and Done remain reachable', () => {
+    renderModal();
+
+    const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    expect(dialog.className).toContain('max-h-[calc(100dvh-2rem)]');
+    const scrollableBody = dialog.querySelector('.overflow-y-auto.flex-1');
+    expect(scrollableBody).not.toBeNull();
+    expect(dialog.querySelector('footer')?.className).toContain('shrink-0');
   });
 
   it('shows Custom status in footer when wood and inlay pairing does not match a preset', () => {

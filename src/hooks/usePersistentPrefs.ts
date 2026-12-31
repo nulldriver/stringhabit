@@ -12,9 +12,11 @@ import {
   DEFAULT_FRETBOARD_INLAY,
   DEFAULT_FRETBOARD_WOOD,
   FLASH_PACE_PRESETS,
+  GUITAR_BUILD_PRESETS,
   RECALL_DELAY_PRESETS,
   isFretboardInlayId,
   isFretboardWoodId,
+  isGuitarBuildPresetId,
   type FretboardInlayId,
   type FretboardWoodId,
   type PracticeMode,
@@ -44,6 +46,7 @@ export interface StringHabitPrefs {
   readonly metroAccentBeat1: boolean;
   readonly fretboardWood: FretboardWoodId;
   readonly fretboardInlay: FretboardInlayId;
+  readonly fretboardPreset: string | null;
   readonly showFretNumbers: boolean;
   readonly practiceMode: PracticeMode;
   readonly freePractice: FreePracticeConfig;
@@ -67,6 +70,7 @@ const DEFAULT_PREFS: StringHabitPrefs = {
   metroAccentBeat1: true,
   fretboardWood: DEFAULT_FRETBOARD_WOOD,
   fretboardInlay: DEFAULT_FRETBOARD_INLAY,
+  fretboardPreset: null,
   showFretNumbers: false,
   practiceMode: 'free',
   freePractice: DEFAULT_FREE_PRACTICE_CONFIG,
@@ -167,6 +171,16 @@ function loadPrefs(): StringHabitPrefs {
 
     const fretboardInlay: FretboardInlayId = normalizeFretboardInlay(saved.fretboardInlay);
 
+    const matchedSavedPreset = isGuitarBuildPresetId(saved.fretboardPreset)
+      ? GUITAR_BUILD_PRESETS.find((preset) => preset.id === saved.fretboardPreset)
+      : undefined;
+    const fretboardPreset =
+      matchedSavedPreset &&
+      matchedSavedPreset.wood === fretboardWood &&
+      matchedSavedPreset.inlay === fretboardInlay
+        ? matchedSavedPreset.id
+        : null;
+
     const showFretNumbers =
       typeof saved.showFretNumbers === 'boolean' ? saved.showFretNumbers : false;
 
@@ -192,6 +206,7 @@ function loadPrefs(): StringHabitPrefs {
       metroAccentBeat1: typeof saved.metroAccentBeat1 === 'boolean' ? saved.metroAccentBeat1 : true,
       fretboardWood,
       fretboardInlay,
+      fretboardPreset,
       showFretNumbers,
       practiceMode,
       freePractice,

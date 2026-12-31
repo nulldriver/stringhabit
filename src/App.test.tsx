@@ -202,4 +202,31 @@ describe('Fretboard-first layout and Show Fret Numbers across Practice, Learn, a
     );
     expect(testBoard.querySelectorAll('.inlay-sharkfin')).toHaveLength(5);
   });
+
+  it('preserves the chosen preset identity when reopening Settings', () => {
+    render(<App initialView="practice" />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Settings' }));
+    const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: /Fender Stratocaster \(Rosewood\)/ }),
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Settings' }));
+    const reopened = screen.getByRole('dialog', { name: 'Settings' });
+    expect(
+      within(reopened)
+        .getByRole('button', { name: /Fender Stratocaster \(Rosewood\)/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(
+      within(reopened)
+        .getByRole('button', { name: /Les Paul Junior/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('false');
+    expect(
+      within(reopened).getByText('Fender Stratocaster (Rosewood) · Rosewood · White Dots'),
+    ).toBeTruthy();
+  });
 });

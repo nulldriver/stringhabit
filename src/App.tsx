@@ -9,7 +9,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { TestDeck } from './components/TestDeck';
 import { TopBar } from './components/TopBar';
 import { TunerView } from './components/TunerView';
-import type { AppView, PracticeMode } from './data/presets';
+import { GUITAR_BUILD_PRESETS, type AppView, type PracticeMode } from './data/presets';
 import type { FretNote } from './engine/theory';
 import { useFreePractice } from './hooks/useFreePractice';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
@@ -493,11 +493,30 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
         open={settingsOpen}
         fretboardWood={prefs.fretboardWood}
         fretboardInlay={prefs.fretboardInlay}
+        fretboardPreset={prefs.fretboardPreset}
         defaultAboutOpen={settingsDefaultAbout}
-        onChangeFretboardWood={(fretboardWood) => updatePrefs({ fretboardWood })}
-        onChangeFretboardInlay={(fretboardInlay) => updatePrefs({ fretboardInlay })}
-        onSelectBuild={(fretboardWood, fretboardInlay) =>
-          updatePrefs({ fretboardWood, fretboardInlay })
+        onChangeFretboardWood={(fretboardWood) => {
+          const activePreset = GUITAR_BUILD_PRESETS.find((p) => p.id === prefs.fretboardPreset);
+          const fretboardPreset =
+            activePreset &&
+            activePreset.wood === fretboardWood &&
+            activePreset.inlay === prefs.fretboardInlay
+              ? activePreset.id
+              : null;
+          updatePrefs({ fretboardWood, fretboardPreset });
+        }}
+        onChangeFretboardInlay={(fretboardInlay) => {
+          const activePreset = GUITAR_BUILD_PRESETS.find((p) => p.id === prefs.fretboardPreset);
+          const fretboardPreset =
+            activePreset &&
+            activePreset.wood === prefs.fretboardWood &&
+            activePreset.inlay === fretboardInlay
+              ? activePreset.id
+              : null;
+          updatePrefs({ fretboardInlay, fretboardPreset });
+        }}
+        onSelectBuild={(fretboardWood, fretboardInlay, presetId) =>
+          updatePrefs({ fretboardWood, fretboardInlay, fretboardPreset: presetId ?? null })
         }
         onClose={handleCloseSettings}
       />

@@ -200,6 +200,10 @@ export const GUITAR_BUILD_PRESETS: readonly GuitarBuildPreset[] = [
   },
 ];
 
+export function isGuitarBuildPresetId(value: unknown): value is string {
+  return GUITAR_BUILD_PRESETS.some((preset) => preset.id === value);
+}
+
 export interface AppTabItem {
   readonly id: AppView;
   readonly label: string;
