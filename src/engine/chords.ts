@@ -262,6 +262,8 @@ function spellChordTone(
   if (diff === 0) return letter;
   if (diff === 1) return `${letter}♯`;
   if (diff === -1) return `${letter}♭`;
+  if (diff === 2) return `${letter}♯♯`;
+  if (diff === -2) return `${letter}♭♭`;
   return formatPitchClass(tonePc, accidentalStyle);
 }
 

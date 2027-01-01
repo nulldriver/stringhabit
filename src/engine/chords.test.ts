@@ -87,6 +87,15 @@ describe('chords theory engine', () => {
     const cDimVoicing = getChordVoicings(0, 'dim')[0];
     expect(cDimVoicing.notes.find((n) => n.interval === '♭3')?.label).toBe('E♭');
     expect(cDimVoicing.notes.find((n) => n.interval === '♭5')?.label).toBe('G♭');
+
+    // Double accidentals for E♭ dim (B♭♭) and forced-sharp D♯ major (F♯♯)
+    const eFlatDimFormula = getChordFormula(3, 'dim');
+    expect(eFlatDimFormula.map((t) => t.noteName)).toEqual(['E♭', 'G♭', 'B♭♭']);
+    const eFlatDimVoicing = getChordVoicings(3, 'dim')[0];
+    expect(eFlatDimVoicing.notes.find((n) => n.interval === '♭5')?.label).toBe('B♭♭');
+
+    const dSharpMajFormula = getChordFormula(3, 'major', 'sharp');
+    expect(dSharpMajFormula.map((t) => t.noteName)).toEqual(['D♯', 'F♯♯', 'A♯']);
   });
 
   it('preserves all 6 voicings for G Major and allows voicingIndex 5 in custom progressions', () => {

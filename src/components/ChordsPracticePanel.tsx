@@ -68,8 +68,8 @@ export const ChordsPracticePanel: React.FC<ChordsPracticePanelProps> = ({
   const safeDisplayMode: ChordDisplayMode = displayMode === 'notes' ? 'notes' : 'fingers';
 
   const progressPct =
-    state.phase === 'playing' && totalBeatsPerChord > 0
-      ? Math.min(100, ((Math.max(0, state.beatInChord) + 1) / totalBeatsPerChord) * 100)
+    state.phase === 'playing' && totalBeatsPerChord > 0 && state.beatInChord >= 0
+      ? Math.min(100, ((state.beatInChord + 1) / totalBeatsPerChord) * 100)
       : state.phase === 'completed'
         ? 100
         : 0;

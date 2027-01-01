@@ -79,7 +79,8 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
   const levelFillRef = useRef<HTMLDivElement | null>(null);
   const routineTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
   const freePracticeTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
-  const chordPracticeTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
+  const chordPracticeScheduleTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
+  const chordPracticeVisualTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
   const practiceModeRef = useRef<PracticeMode>(prefs.practiceMode);
   const chordsSubModeRef = useRef<ChordsSubMode>(prefs.chordsSubMode);
   const activeViewRef = useRef<AppView>(activeView);
@@ -121,7 +122,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
 
   const handleMetronomeScheduleTick = useCallback((tick: MetronomeTick) => {
     if (activeViewRef.current === 'chords' && chordsSubModeRef.current === 'practice') {
-      chordPracticeTickRef.current?.(tick);
+      chordPracticeScheduleTickRef.current?.(tick);
     }
   }, []);
 
@@ -132,6 +133,8 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
       } else {
         routineTickRef.current?.(tick);
       }
+    } else if (activeViewRef.current === 'chords' && chordsSubModeRef.current === 'practice') {
+      chordPracticeVisualTickRef.current?.(tick);
     }
   }, []);
 
@@ -220,7 +223,8 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
 
   routineTickRef.current = practiceRoutine.handleMetronomeTick;
   freePracticeTickRef.current = freePractice.handleMetronomeTick;
-  chordPracticeTickRef.current = chordPractice.handleMetronomeTick;
+  chordPracticeScheduleTickRef.current = chordPractice.handleScheduleTick;
+  chordPracticeVisualTickRef.current = chordPractice.handleVisualTick;
 
   const practiceRunning = practiceRoutine.isActive || freePractice.isActive;
   const chordsRunning = chordPractice.isActive;

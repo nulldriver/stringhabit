@@ -115,8 +115,8 @@ export function useMetronome({
       stepInBar: stepIndex,
     };
 
-    onScheduleTickRef.current?.(event);
     visualQueueRef.current.push(event);
+    onScheduleTickRef.current?.(event);
   }, []);
 
   const start = useCallback(() => {
@@ -139,12 +139,16 @@ export function useMetronome({
         const beats = TIME_SIGNATURE_MAP[timeSigRef.current].beats;
         const totalSteps = beats * subdivRef.current;
         const step = nextStepIndexRef.current % totalSteps;
-
-        scheduleStep(step, nextStepTimeRef.current);
+        const scheduledTime = nextStepTimeRef.current;
 
         const secPerBeat = 60 / bpmRef.current;
-        nextStepTimeRef.current += secPerBeat / subdivRef.current;
+        nextStepTimeRef.current = scheduledTime + secPerBeat / subdivRef.current;
         nextStepIndexRef.current = (step + 1) % totalSteps;
+
+        scheduleStep(step, scheduledTime);
+        if (!runningRef.current || sessionIdRef.current !== sessionId) {
+          break;
+        }
       }
     }, LOOKAHEAD_MS);
 

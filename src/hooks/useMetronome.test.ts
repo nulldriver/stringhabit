@@ -262,4 +262,55 @@ describe('useMetronome', () => {
     expect(transitioned).toBe(true);
     expect(receivedTicks).toEqual([0]);
   });
+
+  it('preserves transitionBpmAt rebase when called from onScheduleTick and delivers tick 0 visually', () => {
+    const onVisualTick = vi.fn();
+    let ramped = false;
+    let firstClickTime = 0;
+
+    const { result } = renderHook(() =>
+      useMetronome({
+        bpm: 80, // 0.75s per beat
+        timeSignature: '4/4',
+        subdivision: 1,
+        accentBeat1: true,
+        onBpmChange: vi.fn(),
+        onScheduleTick: (tick) => {
+          if (!ramped) {
+            ramped = true;
+            firstClickTime = tick.time;
+            result.current.transitionBpmAt(120, tick.time, tick.stepInBar);
+          }
+        },
+        onVisualTick,
+      }),
+    );
+
+    act(() => {
+      result.current.start();
+      vi.advanceTimersByTime(25);
+    });
+
+    expect(ramped).toBe(true);
+    expect(vi.mocked(guitarAudio.scheduleMetronomeClick).mock.calls).toHaveLength(1);
+
+    // Flush tick 0 visually when the audio clock reaches firstClickTime (within 150ms overdue window)
+    act(() => {
+      currentTime = firstClickTime + 0.01;
+      flushRaf();
+    });
+    expect(onVisualTick).toHaveBeenCalledTimes(1);
+    expect(onVisualTick.mock.calls[0][0].stepInBar).toBe(0);
+
+    // Advance audio clock so the next beat at 120 BPM (firstClickTime + 0.5s) enters the 100ms lookahead
+    act(() => {
+      currentTime = firstClickTime + 0.45;
+      vi.advanceTimersByTime(25);
+    });
+
+    // Next click must be scheduled at +0.5s (120 BPM), NOT +1.0s
+    const clickCalls = vi.mocked(guitarAudio.scheduleMetronomeClick).mock.calls;
+    expect(clickCalls).toHaveLength(2);
+    expect(clickCalls[1][0] as number).toBeCloseTo(firstClickTime + 0.5, 3);
+  });
 });
