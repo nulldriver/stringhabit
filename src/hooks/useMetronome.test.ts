@@ -346,9 +346,9 @@ describe('useMetronome', () => {
 
     const { result } = renderHook(() =>
       useMetronome({
-        bpm: 120,
+        bpm: 220,
         timeSignature: '4/4',
-        subdivision: 1,
+        subdivision: 3, // ~91ms/step so lookahead would normally schedule a 2nd step in the same loop
         accentBeat1: true,
         onBpmChange: vi.fn(),
         onScheduleTick: (tick) => {
@@ -361,6 +361,8 @@ describe('useMetronome', () => {
 
     act(() => {
       result.current.start();
+      // Advance clock slightly so a 2nd triplet step falls inside the same 100ms lookahead pass
+      currentTime = 0.04;
       vi.advanceTimersByTime(25);
     });
 

@@ -166,7 +166,10 @@ export function useMetronome({
         nextStepTimeRef.current = audioCtx.currentTime + 0.04;
       }
 
-      while (nextStepTimeRef.current < audioCtx.currentTime + SCHEDULE_AHEAD_SEC) {
+      while (
+        stopAtTimeRef.current === null &&
+        nextStepTimeRef.current < audioCtx.currentTime + SCHEDULE_AHEAD_SEC
+      ) {
         const beats = TIME_SIGNATURE_MAP[timeSigRef.current].beats;
         const totalSteps = beats * subdivRef.current;
         const step = nextStepIndexRef.current % totalSteps;
@@ -177,7 +180,11 @@ export function useMetronome({
         nextStepIndexRef.current = (step + 1) % totalSteps;
 
         scheduleStep(step, scheduledTime);
-        if (!runningRef.current || sessionIdRef.current !== sessionId) {
+        if (
+          !runningRef.current ||
+          sessionIdRef.current !== sessionId ||
+          stopAtTimeRef.current !== null
+        ) {
           break;
         }
       }
