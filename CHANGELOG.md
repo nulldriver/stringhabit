@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.1] - 2027-01-01
+
 ### Changed
 
 - Updated open root and muted string indicators on the **Chords** fretboard to match the translucent ring style of open non-root indicators (amber for open roots, slate for muted strings).
@@ -125,7 +127,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Responsive layouts for tablet and phone viewports, welcome onboarding modal with Help button, Feedback dialog with GitHub issue templates, and GitHub Actions workflow for GitHub Pages deployment.
 - Extracted Stitch design system (`.stitch/DESIGN.md`), project metadata (`.stitch/metadata.json`), and static UI state snapshots for v2 design iteration.
 
-[unreleased]: https://github.com/nulldriver/stringhabit/compare/v2.6.0...HEAD
+[unreleased]: https://github.com/nulldriver/stringhabit/compare/v2.6.1...HEAD
+[2.6.1]: https://github.com/nulldriver/stringhabit/compare/v2.6.0...v2.6.1
 [2.6.0]: https://github.com/nulldriver/stringhabit/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/nulldriver/stringhabit/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/nulldriver/stringhabit/compare/v2.3.0...v2.4.0
