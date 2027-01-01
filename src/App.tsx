@@ -191,6 +191,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     tempoRamp: prefs.chordsTempoRamp,
     onStartMetronome: metronome.start,
     onStopMetronome: metronome.stop,
+    onScheduleStopAt: metronome.scheduleStopAt,
     onTransitionBpm: metronome.transitionBpmAt,
   });
 

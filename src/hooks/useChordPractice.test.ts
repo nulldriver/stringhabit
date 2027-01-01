@@ -142,9 +142,10 @@ describe('useChordPractice', () => {
     expect(onTransitionBpm).toHaveBeenCalledWith(120, 4.0, 0);
   });
 
-  it('stops on completion when loopEnabled is false', () => {
+  it('defers non-looping completion until the final beat visual tick finishes', () => {
     const chords = buildProgressionChords('two-chord-switch', 7, 'sharp', []);
     const onStopMetronome = vi.fn();
+    const onScheduleStopAt = vi.fn();
 
     const { result } = renderHook(() =>
       useChordPractice({
@@ -159,20 +160,81 @@ describe('useChordPractice', () => {
         tempoRamp: { enabled: false, stepBpm: 4, everyLoops: 4, targetBpm: 120 },
         onStartMetronome: vi.fn(),
         onStopMetronome,
+        onScheduleStopAt,
         onTransitionBpm: vi.fn(),
       }),
     );
 
     act(() => result.current.start());
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 8; i++) {
       const tick = makeTick(i % 4, i * 0.5);
       act(() => result.current.handleScheduleTick(tick));
       act(() => result.current.handleVisualTick(tick));
     }
 
+    // Completion tick arrives from lookahead scheduler ahead of the audio boundary
+    const endTick = makeTick(0, 4.0);
+    act(() => result.current.handleScheduleTick(endTick));
+    expect(onScheduleStopAt).toHaveBeenCalledWith(4.0);
+    expect(result.current.state.phase).toBe('playing');
+    expect(onStopMetronome).not.toHaveBeenCalled();
+
+    // Display transitions to completed and metronome stops when the audio clock reaches endTick
+    act(() => result.current.handleVisualTick(endTick));
     expect(result.current.state.phase).toBe('completed');
     expect(result.current.nextChordItem).toBeNull();
     expect(onStopMetronome).toHaveBeenCalledTimes(1);
+  });
+
+  it('discards canceled queued chord transitions on stop() or selectChord()', () => {
+    const chords = buildProgressionChords('two-chord-switch', 7, 'sharp', []);
+
+    const { result } = renderHook(() =>
+      useChordPractice({
+        chords,
+        bpm: 120,
+        timeSignature: '4/4',
+        barsPerChord: 1,
+        countInEnabled: false,
+        autoStrumEnabled: false,
+        strumSpeed: 'medium',
+        loopEnabled: true,
+        tempoRamp: { enabled: false, stepBpm: 4, everyLoops: 4, targetBpm: 120 },
+        onStartMetronome: vi.fn(),
+        onStopMetronome: vi.fn(),
+        onTransitionBpm: vi.fn(),
+      }),
+    );
+
+    act(() => result.current.start());
+    for (let i = 0; i < 4; i++) {
+      const tick = makeTick(i, i * 0.5);
+      act(() => result.current.handleScheduleTick(tick));
+      act(() => result.current.handleVisualTick(tick));
+    }
+
+    // Schedule transition to chord 1 ahead of its visual tick, then stop before it fires
+    const switchTick = makeTick(0, 2.0);
+    act(() => result.current.handleScheduleTick(switchTick));
+    expect(result.current.state.chordIndex).toBe(0);
+
+    act(() => result.current.stop());
+    act(() => result.current.handleVisualTick(switchTick));
+    expect(result.current.state.phase).toBe('idle');
+    expect(result.current.state.chordIndex).toBe(0);
+
+    // Same when selecting chord 0 while a transition to chord 1 is queued
+    act(() => result.current.start(0));
+    for (let i = 0; i < 4; i++) {
+      const tick = makeTick(i, 4.0 + i * 0.5);
+      act(() => result.current.handleScheduleTick(tick));
+      act(() => result.current.handleVisualTick(tick));
+    }
+    const switchTick2 = makeTick(0, 6.0);
+    act(() => result.current.handleScheduleTick(switchTick2));
+    act(() => result.current.selectChord(0));
+    act(() => result.current.handleVisualTick(switchTick2));
+    expect(result.current.state.chordIndex).toBe(0);
   });
 
   it('stops audio and restarts metronome on selectChord, restart, barsPerChord change, or progression swap while active', () => {

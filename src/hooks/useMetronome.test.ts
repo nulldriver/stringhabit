@@ -313,4 +313,75 @@ describe('useMetronome', () => {
     expect(clickCalls).toHaveLength(2);
     expect(clickCalls[1][0] as number).toBeCloseTo(firstClickTime + 0.5, 3);
   });
+
+  it('recovers from a long main-thread stall without scheduling a burst of overdue clicks', () => {
+    const onScheduleTick = vi.fn();
+    const { result } = renderHook(() =>
+      useMetronome({
+        bpm: 120, // 0.5s per beat
+        timeSignature: '4/4',
+        subdivision: 1,
+        accentBeat1: true,
+        onBpmChange: vi.fn(),
+        onScheduleTick,
+      }),
+    );
+
+    act(() => {
+      result.current.start();
+      // Simulate a 3-second stall before the scheduler interval runs
+      currentTime = 3.0;
+      vi.advanceTimersByTime(25);
+    });
+
+    const clickCalls = vi.mocked(guitarAudio.scheduleMetronomeClick).mock.calls;
+    expect(clickCalls).toHaveLength(1);
+    expect(onScheduleTick).toHaveBeenCalledTimes(1);
+    expect(clickCalls[0][0] as number).toBeCloseTo(3.04, 3);
+  });
+
+  it('stops cleanly at scheduleStopAt boundary without clicking or flashing Beat 1', () => {
+    const onVisualTick = vi.fn();
+    let stopBoundary = -1;
+
+    const { result } = renderHook(() =>
+      useMetronome({
+        bpm: 120,
+        timeSignature: '4/4',
+        subdivision: 1,
+        accentBeat1: true,
+        onBpmChange: vi.fn(),
+        onScheduleTick: (tick) => {
+          stopBoundary = tick.time;
+          result.current.scheduleStopAt(tick.time);
+        },
+        onVisualTick,
+      }),
+    );
+
+    act(() => {
+      result.current.start();
+      vi.advanceTimersByTime(25);
+    });
+
+    expect(stopBoundary).toBeCloseTo(0.04, 3);
+    expect(guitarAudio.cancelScheduledClicks).toHaveBeenCalledWith(stopBoundary - 0.001);
+    // Metronome remains running until the audio clock reaches the boundary
+    expect(result.current.isRunning).toBe(true);
+
+    // No additional clicks scheduled even if time advances while waiting for the boundary frame
+    act(() => {
+      currentTime = stopBoundary + 0.2;
+      vi.advanceTimersByTime(50);
+    });
+    expect(vi.mocked(guitarAudio.scheduleMetronomeClick).mock.calls).toHaveLength(1);
+
+    // Boundary visual tick still delivers even if overdue (> 150ms), without updating activeBeatIndex
+    act(() => {
+      flushRaf();
+    });
+    expect(onVisualTick).toHaveBeenCalledTimes(1);
+    expect(result.current.activeBeatIndex).toBe(-1);
+    expect(result.current.isRunning).toBe(false);
+  });
 });
