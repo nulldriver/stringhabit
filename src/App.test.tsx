@@ -244,6 +244,7 @@ describe('Fretboard-first layout and Show Fret Numbers across Scales, Chords, Le
     window.location.hash = '#/practice';
     render(<App />);
 
+    expect(window.location.hash).toBe('#/scales');
     expect(screen.getByRole('tab', { name: 'Scales' }).getAttribute('aria-selected')).toBe('true');
     const learnBoard = screen.getByLabelText('Scale Explorer Fretboard');
     expect(learnBoard).toBeTruthy();

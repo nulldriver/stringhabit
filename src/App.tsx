@@ -514,8 +514,12 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     ],
   );
 
-  // Sync browser back/forward hash navigation
+  // Sync browser back/forward hash navigation and canonicalize legacy #/practice URLs
   useEffect(() => {
+    const rawHash = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
+    if (rawHash === 'practice') {
+      window.history.replaceState(null, '', '#/scales');
+    }
     const onHashChange = () => {
       const next = parseHashView('learn');
       handleSelectView(next);
