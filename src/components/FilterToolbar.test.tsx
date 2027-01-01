@@ -3,24 +3,33 @@ import { describe, expect, it, vi } from 'vitest';
 import { FilterToolbar } from './FilterToolbar';
 
 describe('FilterToolbar', () => {
-  it('renders Note Set, Accidental Style, and round badge in Learn mode', () => {
+  it('renders Notes Sub-Mode, Note Set, Accidental Style, and round badge in Learn sub-mode', () => {
+    const onChangeSubMode = vi.fn();
     const onChangeNoteFilter = vi.fn();
     const onChangeAccidental = vi.fn();
 
     render(
       <FilterToolbar
-        mode="learn"
+        subMode="learn"
         noteFilter="all"
         accidentalStyle="sharp"
         learnRound={2}
         learnIndexInRound={5}
         learnTotalInRound={13}
+        onChangeSubMode={onChangeSubMode}
         onChangeNoteFilter={onChangeNoteFilter}
         onChangeAccidental={onChangeAccidental}
       />,
     );
 
-    expect(screen.getByLabelText('Learn Controls')).toBeTruthy();
+    expect(screen.getByLabelText('Notes Controls')).toBeTruthy();
+    const subModeGroup = screen.getByRole('group', { name: 'Notes Sub-Mode' });
+    expect(
+      within(subModeGroup).getByRole('button', { name: 'Learn' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    fireEvent.click(within(subModeGroup).getByRole('button', { name: 'Practice' }));
+    expect(onChangeSubMode).toHaveBeenCalledWith('practice');
+
     expect(screen.queryByRole('group', { name: 'Quiz Prompt Type' })).toBeNull();
     expect(screen.getByText('Round 2 · 5 / 13')).toBeTruthy();
 
@@ -39,17 +48,19 @@ describe('FilterToolbar', () => {
     expect(onChangeAccidental).toHaveBeenCalledWith('flat');
   });
 
-  it('consolidates Prompt switch, stats, and Reset in Test mode', () => {
+  it('consolidates Sub-Mode switch, Prompt switch, stats, and Reset in Practice sub-mode', () => {
+    const onChangeSubMode = vi.fn();
     const onChangeQuizType = vi.fn();
     const onResetStats = vi.fn();
 
     render(
       <FilterToolbar
-        mode="test"
+        subMode="practice"
         noteFilter="all"
         accidentalStyle="sharp"
         quizType="mixed"
         quizStats={{ score: 4, total: 5, streak: 3, bestStreak: 4 }}
+        onChangeSubMode={onChangeSubMode}
         onChangeNoteFilter={vi.fn()}
         onChangeAccidental={vi.fn()}
         onChangeQuizType={onChangeQuizType}
@@ -57,9 +68,16 @@ describe('FilterToolbar', () => {
       />,
     );
 
-    const toolbar = screen.getByLabelText('Test Controls');
+    const toolbar = screen.getByLabelText('Notes Controls');
     expect(toolbar.classList.contains('flex-wrap')).toBe(true);
     expect(toolbar.classList.contains('lg:flex-nowrap')).toBe(false);
+
+    const subModeGroup = screen.getByRole('group', { name: 'Notes Sub-Mode' });
+    expect(
+      within(subModeGroup).getByRole('button', { name: 'Practice' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    fireEvent.click(within(subModeGroup).getByRole('button', { name: 'Learn' }));
+    expect(onChangeSubMode).toHaveBeenCalledWith('learn');
 
     const statsContainer = screen.getByText('Score').parentElement!.parentElement!;
     expect(statsContainer.classList.contains('shrink-0')).toBe(false);

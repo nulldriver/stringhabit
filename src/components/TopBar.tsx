@@ -30,9 +30,9 @@ export const TopBar: React.FC<TopBarProps> = ({
     <header className="bg-surface/85 dark:bg-surface/85 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/8 px-4.5 py-3 backdrop-blur-md dark:border-white/8">
       <button
         type="button"
-        onClick={() => onSelectView('learn')}
+        onClick={() => onSelectView('notes')}
         className="focus-visible:ring-amber/60 flex items-center gap-3 rounded-sm text-left transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2"
-        title="Return to Learn mode"
+        title="Return to Notes mode"
       >
         <div
           className="border-amber/35 from-amber/20 to-cyan/12 text-amber-bright dark:border-amber/35 dark:text-amber-bright grid h-9 w-9 place-items-center rounded-[10px] border bg-gradient-to-br p-1.5"

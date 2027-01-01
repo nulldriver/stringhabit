@@ -42,6 +42,7 @@ describe('usePersistentPrefs', () => {
       fretboardInlay: 'dots',
       fretboardPreset: null,
       showFretNumbers: false,
+      notesSubMode: 'learn',
       scalesSubMode: 'learn',
       scalesRootPc: 9,
       scalesType: 'minor-pentatonic',
@@ -81,6 +82,7 @@ describe('usePersistentPrefs', () => {
         fretboardInlay: 'super-split-blocks',
         fretboardPreset: null,
         showFretNumbers: true,
+        notesSubMode: 'practice',
         scalesSubMode: 'practice',
         scalesRootPc: 7,
         scalesType: 'blues',
@@ -109,6 +111,7 @@ describe('usePersistentPrefs', () => {
     expect(result.current.prefs.fretboardWood).toBe('maple');
     expect(result.current.prefs.fretboardInlay).toBe('super-split-blocks');
     expect(result.current.prefs.showFretNumbers).toBe(true);
+    expect(result.current.prefs.notesSubMode).toBe('practice');
     expect(result.current.prefs.scalesSubMode).toBe('practice');
     expect(result.current.prefs.scalesRootPc).toBe(7);
     expect(result.current.prefs.scalesType).toBe('blues');
@@ -130,6 +133,7 @@ describe('usePersistentPrefs', () => {
     expect(saved.fretboardWood).toBe('maple');
     expect(saved.fretboardInlay).toBe('super-split-blocks');
     expect(saved.showFretNumbers).toBe(true);
+    expect(saved.notesSubMode).toBe('practice');
     expect(saved.practiceMode).toBe('routine');
     expect(saved.freePracticeLoop).toBe(false);
     expect((saved.freePractice as { startFret: number }).startFret).toBe(3);
@@ -147,6 +151,7 @@ describe('usePersistentPrefs', () => {
         fretboardWood: 'plastic',
         fretboardInlay: 'stars',
         showFretNumbers: 'yes',
+        notesSubMode: 'bogus',
         scalesSubMode: 'bogus',
         scalesRootPc: 14,
         scalesType: 'bogus',
@@ -169,6 +174,7 @@ describe('usePersistentPrefs', () => {
     expect(result.current.prefs.fretboardWood).toBe('rosewood');
     expect(result.current.prefs.fretboardInlay).toBe('dots');
     expect(result.current.prefs.showFretNumbers).toBe(false);
+    expect(result.current.prefs.notesSubMode).toBe('learn');
     expect(result.current.prefs.scalesSubMode).toBe('learn');
     expect(result.current.prefs.scalesRootPc).toBe(2);
     expect(result.current.prefs.scalesType).toBe('minor-pentatonic');

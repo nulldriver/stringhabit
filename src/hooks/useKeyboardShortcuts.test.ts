@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { AppView, ScalesSubMode } from '../data/presets';
+import type { AppView, NotesSubMode, ScalesSubMode } from '../data/presets';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
 
 function fireKey(code: string) {
@@ -8,7 +8,13 @@ function fireKey(code: string) {
   window.dispatchEvent(event);
 }
 
-function setup(activeView: AppView, dialogOpen = false, scalesSubMode: ScalesSubMode = 'practice') {
+function setup(
+  activeView: AppView,
+  dialogOpen = false,
+  scalesSubMode: ScalesSubMode = 'practice',
+  notesSubMode: NotesSubMode = 'learn',
+  testAnswered = false,
+) {
   const handlers = {
     onToggleLearn: vi.fn(),
     onStepLearn: vi.fn(),
@@ -23,17 +29,18 @@ function setup(activeView: AppView, dialogOpen = false, scalesSubMode: ScalesSub
     onPrevRoutineStep: vi.fn(),
   };
 
-  renderHook(() =>
+  const rendered = renderHook(() =>
     useKeyboardShortcuts({
       activeView,
       dialogOpen,
-      testAnswered: false,
+      testAnswered,
+      notesSubMode,
       scalesSubMode,
       ...handlers,
     }),
   );
 
-  return handlers;
+  return { ...handlers, unmount: rendered.unmount };
 }
 
 describe('useKeyboardShortcuts', () => {
@@ -47,15 +54,70 @@ describe('useKeyboardShortcuts', () => {
     expect(handlers.onToggleMetronome).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps Space for Learn mode and M for the global metronome', () => {
-    const handlers = setup('learn');
+  it('keeps Space and ArrowRight for Notes Learn sub-mode and M for the global metronome', () => {
+    const handlers = setup('notes', false, 'practice', 'learn');
 
     fireKey('Space');
     expect(handlers.onToggleLearn).toHaveBeenCalledTimes(1);
     expect(handlers.onToggleMetronome).not.toHaveBeenCalled();
 
+    fireKey('ArrowRight');
+    expect(handlers.onStepLearn).toHaveBeenCalledTimes(1);
+
     fireKey('KeyM');
     expect(handlers.onToggleMetronome).toHaveBeenCalledTimes(1);
+  });
+
+  it('advances quiz on Space, Enter, or ArrowRight in Notes Practice only when answered', () => {
+    const unanswered = setup('notes', false, 'practice', 'practice', false);
+    fireKey('Space');
+    fireKey('Enter');
+    fireKey('ArrowRight');
+    expect(unanswered.onNextQuiz).not.toHaveBeenCalled();
+    expect(unanswered.onToggleLearn).not.toHaveBeenCalled();
+    unanswered.unmount();
+
+    const answered = setup('notes', false, 'practice', 'practice', true);
+    fireKey('Space');
+    fireKey('Enter');
+    fireKey('ArrowRight');
+    expect(answered.onNextQuiz).toHaveBeenCalledTimes(3);
+
+    fireKey('KeyM');
+    expect(answered.onToggleMetronome).toHaveBeenCalledTimes(1);
+    answered.unmount();
+
+    const dialogOpen = setup('notes', true, 'practice', 'practice', true);
+    fireKey('Space');
+    fireKey('Enter');
+    fireKey('ArrowRight');
+    expect(dialogOpen.onNextQuiz).not.toHaveBeenCalled();
+  });
+
+  it('allows Enter and Space to activate focused buttons in Notes Practice when answered', () => {
+    const handlers = setup('notes', false, 'practice', 'practice', true);
+    const button = document.createElement('button');
+    document.body.appendChild(button);
+
+    const enterEvent = new KeyboardEvent('keydown', {
+      code: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    button.dispatchEvent(enterEvent);
+    expect(enterEvent.defaultPrevented).toBe(false);
+    expect(handlers.onNextQuiz).not.toHaveBeenCalled();
+
+    const spaceEvent = new KeyboardEvent('keydown', {
+      code: 'Space',
+      bubbles: true,
+      cancelable: true,
+    });
+    button.dispatchEvent(spaceEvent);
+    expect(spaceEvent.defaultPrevented).toBe(false);
+    expect(handlers.onNextQuiz).not.toHaveBeenCalled();
+
+    button.remove();
   });
 
   it('binds Space, ArrowRight, ArrowLeft for position playback and M for metronome on Scales Learn', () => {

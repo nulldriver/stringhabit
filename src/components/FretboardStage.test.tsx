@@ -274,8 +274,8 @@ describe('FretboardStage chrome, bottom bar, and fret numbers visibility', () =>
     expect(shown.getByRole('button', { name: 'All 6' })).toBeTruthy();
   });
 
-  it('hides Peek Notes in Test mode while keeping All 6, Show Fret Numbers, and the Test legend', () => {
-    renderStage({ mode: 'test', showFretNumbers: false });
+  it('hides Peek Notes in Practice mode while keeping All 6, Show Fret Numbers, and the Practice legend', () => {
+    renderStage({ mode: 'practice', showFretNumbers: false });
 
     expect(screen.queryByRole('button', { name: /Peek Notes/i })).toBeNull();
 
@@ -392,7 +392,7 @@ describe('FretboardStage focus preservation and roving tabindex', () => {
       feedbackMessage: null,
     };
     const onFretClick = vi.fn();
-    const { container } = renderStage({ mode: 'test', quizQuestion, onFretClick });
+    const { container } = renderStage({ mode: 'practice', quizQuestion, onFretClick });
 
     const cells = Array.from(container.querySelectorAll('.fret-cell[role="button"]'));
     expect(cells).toHaveLength(13); // 0..12 on 4th string only

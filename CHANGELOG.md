@@ -17,8 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Consolidated the **Learn** and **Test** screens into a single **Notes** tab (`#/notes`) as the first tab with **Learn** (flash drill & free exploration) and **Practice** (bidirectional Note ↔ Fret quizzes) sub-modes matching **Scales** and **Chords**; legacy `#/learn` and `#/test` links redirect cleanly to **Notes** in the corresponding sub-mode.
 - Renamed the **Practice** tab (`#/practice`) to **Scales** (`#/scales`) with **Learn** and **Practice** sub-modes matching **Chords**; existing **Free** practice and saved **Routines** remain inside **Scales → Practice** and legacy `#/practice` links redirect cleanly to **Scales**.
-- Updated top-bar navigation to 6 tabs (**Scales**, **Chords**, **Learn**, **Test**, **Tuner**, **Metronome**) with a distinct teal indicator light for **Chords** and live background pulse when scales or chord practice is running.
+- Updated top-bar navigation to 5 tabs (**Notes**, **Scales**, **Chords**, **Tuner**, **Metronome**) with **Notes** first (amber indicator light), **Chords** using a distinct teal indicator light, and live background pulse when scales or chord practice is running.
 
 ## [2.5.0] - 2026-12-31
 
