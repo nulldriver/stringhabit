@@ -1,90 +1,96 @@
 ---
 name: release
-description: Cut and publish a new StringHabit version. Proposes a SemVer bump from CHANGELOG.md, opens a release PR (version bump and changelog), runs the Copilot review loop via ship-pr, stops for the user to merge, then on a second invocation tags main after confirmation and verifies the GitHub Release and Pages deploy. Use when the user says "release", "cut a release", "publish a new version", or "tag vX.Y.Z". Never merges.
+description: Cut and publish a new StringHabit version in one confirmation. Proposes a SemVer bump from CHANGELOG.md, confirms once, opens a metadata-only chore/release-vX.Y.Z PR, waits for CI/verify (skipping Copilot review), squash-merges via admin bypass once CI is green, tags origin/main, and verifies the GitHub Release and production Pages deploy. Supports resuming publish-only if origin/main already has an untagged version. Never merges code PRs. Use when the user says "release", "cut a release", "publish a new version", or "tag vX.Y.Z".
 ---
 
 # Release
 
-Two-stage release. Pushing a `v*.*.*` tag triggers `.github/workflows/release.yml`, which creates the GitHub Release from the matching `CHANGELOG.md` section and, for stable (non-prerelease) tags, deploys production to GitHub Pages via `pages.yml`.
+Single-confirmation release flow. Pushing a `v*.*.*` tag triggers `.github/workflows/release.yml`, which creates the GitHub Release from the matching `CHANGELOG.md` section and, for stable (non-prerelease) tags, deploys production to GitHub Pages via `pages.yml`.
 
-- **Stage 1 — Prepare:** open a release PR and get it clean. Stop so the user can merge.
-- **Stage 2 — Publish:** after the merge, tag `main`, push the tag, verify.
-
-Pick the stage from state: if `package.json` on up-to-date `origin/main` already has a version with no `vX.Y.Z` tag, and `CHANGELOG.md` has a matching `## [X.Y.Z]` heading, go to Stage 2. Otherwise Stage 1.
+- **Full release path:** confirm once → open metadata-only `chore/release-vX.Y.Z` PR → wait for `CI/verify` → squash-merge via admin bypass → wait for `main` CI → tag `origin/main` → push tag → verify release and Pages deploy.
+- **Publish-only resume path:** if `package.json` on up-to-date `origin/main` already has a version `X.Y.Z` with a matching non-empty `## [X.Y.Z]` section in `CHANGELOG.md` and no `vX.Y.Z` tag exists locally or remotely, confirm once and jump straight to Step 4 (**Tag & Publish**).
 
 ## Ground rules
 
-- **`gh` auth:** run `gh ...` directly (it authenticates from the macOS Keychain, no 1Password required), outside the sandbox. If `gh auth status` fails, stop and ask the user to run `gh auth login`.
-- This repo uses Git's SHA-256 object format; don't assume 40-char SHAs.
-- Follow `AGENTS.md`: branch `chore/release-vX.Y.Z` from `main`, Conventional Commit `chore(release): vX.Y.Z`, Keep a Changelog format.
-- **Never merge the PR, never force-push, never move, re-create or delete a tag, never skip hooks or bypass failing checks.**
+- **`gh` auth:** run `gh ...` directly (it authenticates from the macOS Keychain, no 1Password required), outside the sandbox when network access is needed. If `gh auth status` fails, stop and ask the user to run `gh auth login`.
+- This repo uses Git's SHA-256 object format; always compare full SHAs.
+- Follow `AGENTS.md`: branch `chore/release-vX.Y.Z` from `origin/main`, Conventional Commit `chore(release): vX.Y.Z`, Keep a Changelog format.
+- **Worktree-safe git commands:** never assume `git switch main` works (it fails when `main` is checked out in another worktree). Always branch from `origin/main` (`git switch -c chore/release-vX.Y.Z origin/main`) and tag `origin/main` directly (`git tag -a vX.Y.Z origin/main -m "vX.Y.Z"`).
+- **Merge scope guardrail:** this skill may squash-merge **only** the metadata-only `chore/release-vX.Y.Z` PR (verified to touch only `package.json`, `package-lock.json`, and `CHANGELOG.md`) after explicit user confirmation **and** green `CI/verify`. Never merge code PRs, never force-push, never move, re-create, or delete a tag, never skip hooks, and never bypass failing CI checks.
+- **Polling rule:** use bounded polling (30s intervals via the `schedule` tool, never shell `sleep`).
 
-## Stage 1 — Prepare the release PR
+## Pre-flight & state detection (stop and report on any failure)
 
-### 1a. Pre-flight (stop and report on any failure)
+1. Run `git fetch origin --tags`. Working tree must be clean (`git status --porcelain` empty). Otherwise stop.
+2. Read `package.json` and `CHANGELOG.md` from `origin/main` (`git show origin/main:package.json` and `git show origin/main:CHANGELOG.md`).
+3. Verify CI on the exact `origin/main` commit:
+   `MAIN_SHA=$(git rev-parse origin/main) && gh run list --branch main --commit "$MAIN_SHA" --json name,status,conclusion`
+   Every run must be `completed` with `success`. If a run is still in progress or queued, poll every 30s until complete; if none exist or any failed, stop.
+4. Pick the path from `origin/main` state:
+   - **Publish-only resume path:** `package.json` on `origin/main` has version `X.Y.Z`, `CHANGELOG.md` has a matching non-empty `## [X.Y.Z]` section, and `vX.Y.Z` does not exist locally (`git tag -l vX.Y.Z`) or remotely (`git ls-remote --tags origin refs/tags/vX.Y.Z`). Use `ask_question` showing the tag, commit (`git log -1 --oneline origin/main`), and release notes, and warn that this deploys to production. On explicit yes, jump to Step 4 (**Tag & Publish**).
+   - **Full release path:** otherwise, `## [Unreleased]` in `CHANGELOG.md` on `origin/main` must have entries. If empty, stop ("nothing to release").
 
-1. `git fetch origin --tags`. Working tree must be clean and based on up-to-date `origin/main`. Otherwise stop.
-2. `## [Unreleased]` in `CHANGELOG.md` must have entries. If empty, stop ("nothing to release").
-3. CI on the exact `origin/main` commit is green: `gh run list --branch main --commit $(git rev-parse origin/main) --json name,status,conclusion`. Every run must be `completed` with `success`. If a run is still in progress, wait; if none exist or any failed, stop.
+## Step 1 — Choose version & single upfront confirmation
 
-### 1b. Choose the version
-
-Propose a SemVer bump from the `[Unreleased]` categories:
+Propose a SemVer bump from the `[Unreleased]` categories on `origin/main`:
 
 - `Removed`, or anything clearly breaking → **major**
 - `Added` → **minor**
 - only `Fixed`, `Changed`, `Security`, `Deprecated` → **patch**
 
-Base it on the current `package.json` version. Show the reasoning, then use `ask_question` to confirm or override (recommended option first). Validate that the chosen version is stable SemVer (`X.Y.Z`, no prerelease suffix) and strictly greater than the current `package.json` version, and that tag `vX.Y.Z` doesn't already exist locally or on the remote. Re-ask on any violation. Prereleases are out of scope.
+Base it on the current `origin/main` `package.json` version. Show:
 
-### 1c. Make the changes
+- reasoning and proposed version (`X.Y.Z`)
+- release notes from `## [Unreleased]`
+- warning that confirming will open and squash-merge the metadata-only `chore/release-vX.Y.Z` PR once `CI/verify` passes, tag `vX.Y.Z` on `main`, create the GitHub Release, and deploy to production (`https://stringhabit.com/`).
 
-1. `git switch main && git merge --ff-only origin/main && git switch -c chore/release-vX.Y.Z`.
+Use `ask_question` (recommended option first, alternate bumps, and a Cancel option). Validate that the chosen version is stable SemVer (`X.Y.Z`, no prerelease suffix), strictly greater than the current `package.json` version, and that tag `vX.Y.Z` does not exist locally (`git tag -l vX.Y.Z`) or remotely (`git ls-remote --tags origin refs/tags/vX.Y.Z`). Re-ask on any violation. Prereleases are out of scope. Stop if cancelled.
+
+## Step 2 — Prepare & open release PR
+
+1. `git switch -c chore/release-vX.Y.Z origin/main`.
 2. `npm version X.Y.Z --no-git-tag-version` (updates `package.json` and `package-lock.json`).
-3. `CHANGELOG.md`: leave an empty `## [Unreleased]` heading, and insert `## [X.Y.Z] - YYYY-MM-DD` (today's date) above the former unreleased entries. Update the bottom links: `[unreleased]` → `compare/vX.Y.Z...HEAD`, and add `[X.Y.Z]: .../compare/v<previous>...vX.Y.Z`. The heading must match `## [X.Y.Z]` exactly, because release.yml extracts notes by it.
-4. Run local checks and fix failures:
+3. Update `CHANGELOG.md`: leave an empty `## [Unreleased]` heading, and insert `## [X.Y.Z] - YYYY-MM-DD` (today's date from `date +%Y-%m-%d`) above the former unreleased entries. Update the bottom links: `[unreleased]` → `compare/vX.Y.Z...HEAD`, and add `[X.Y.Z]: .../compare/v<previous>...vX.Y.Z`. The heading must match `## [X.Y.Z]` exactly, because `release.yml` extracts notes by it.
+4. Verify changed files are strictly a subset of `{package.json, package-lock.json, CHANGELOG.md}` (`git diff --name-only`). Stop if anything else changed.
+5. Run local checks and fix failures:
    `npm run lint && npm run format:check && npm run typecheck && npm test && npm run build`
-5. Commit `chore(release): vX.Y.Z`.
+6. Commit `chore(release): vX.Y.Z` and push `git push -u origin chore/release-vX.Y.Z`.
+7. Reuse an existing open PR for `chore/release-vX.Y.Z` (`gh pr list --head chore/release-vX.Y.Z --state open --json number,url`) or create one against `main` via `gh pr create --base main --head chore/release-vX.Y.Z`, filling in `.github/PULL_REQUEST_TEMPLATE.md` (`chore` type, checklist ticked for checks actually run; omit Screenshots section).
 
-### 1d. Ship the PR
+## Step 3 — Wait for `CI/verify` and squash-merge
 
-First push the branch (`git push -u origin chore/release-vX.Y.Z`), since ship-pr's initial push is in its Phase 1 and is skipped here. Then follow the **ship-pr** skill from Phase 2 onward (open the PR against `main`, Copilot and CI review loop). Mention in the PR body that merging does not publish; tagging does. Never merge.
+1. Poll `gh pr checks <pr> --json name,state,bucket` (30s intervals via `schedule`, bounded ~15 minutes) until `verify` (`CI/verify`) finishes for the PR head SHA. **Skip waiting for Copilot review** on this metadata-only release PR.
+2. If `verify` fails, show `gh run view <run-id> --log-failed` and stop.
+3. Verify via `gh pr view <pr> --json files` that the PR touches **only** `package.json`, `package-lock.json`, and `CHANGELOG.md`. Stop if any other file is present.
+4. Squash-merge and delete the release branch:
+   `gh pr merge <pr> --squash --admin --delete-branch`
+   (`--admin` bypasses only the review approval requirement on `Protect main`, never a failing `verify` check.)
+5. Run `git fetch origin --tags`, verify `git rev-parse origin/main` matches the PR's `mergeCommit.oid`, and wait for `CI` on `origin/main` to complete with `success` (`gh run list --branch main --commit "$(git rev-parse origin/main)" --json name,status,conclusion`, polling every 30s, bounded ~15 minutes). If `CI` fails or none exist, stop without tagging.
 
-End Stage 1 by telling the user: the PR URL, and "after you merge, invoke the release skill again to tag and publish vX.Y.Z".
+## Step 4 — Tag & Publish
 
-## Stage 2 — Publish
+1. Confirm tag `vX.Y.Z` does not exist locally (`git tag -l vX.Y.Z`) or remotely (`git ls-remote --tags origin refs/tags/vX.Y.Z`).
+2. Tag `origin/main` directly and push:
+   ```bash
+   git tag -a vX.Y.Z origin/main -m "vX.Y.Z"
+   git push origin vX.Y.Z
+   ```
+   If the push fails, report it and stop. Do not retry with force.
 
-### 2a. Pre-flight
+## Step 5 — Verify (bounded, ~15 minutes, poll 30s)
 
-1. `git fetch origin --tags`, then switch to `main` and fast-forward to `origin/main`. Tree must be clean.
-2. Read X.Y.Z from `package.json`. It must match a `## [X.Y.Z]` heading in `CHANGELOG.md` with non-empty notes, and tag `vX.Y.Z` must not exist locally or remotely. The release PR must be merged.
-3. CI on the `main` HEAD commit is green (same commit-filtered check as Stage 1a: all runs `completed` with `success`).
+1. Find the `release.yml` run for the tag:
+   `gh run list --workflow release.yml --event push --branch vX.Y.Z --json databaseId,headSha,status,conclusion`
+   Require `headSha` to equal `git rev-parse vX.Y.Z^{commit}` and poll every 30s via `schedule` until `status` is `completed`.
+2. Verify via `gh run view <id> --json status,conclusion,jobs,url` that `release`, `deploy_pages / sync`, and `deploy_pages / publish` all concluded `success`.
+3. Verify `gh release view vX.Y.Z --json url,tagName,name,body` shows the notes from `CHANGELOG.md` (not auto-generated).
 
-Any failure: stop and report.
+On failure, show `gh run view <id> --log-failed` and stop. Suggest recovery options (re-running the workflow or `workflow_dispatch` with the existing tag) without retagging, and ask the user first.
 
-### 2b. Confirm, then tag
+## Step 6 — Report
 
-Use `ask_question` to show the tag, the commit (`git log -1 --oneline`), and the release notes to be published. Warn that this deploys to production. Proceed only on an explicit yes.
-
-```
-git tag -a vX.Y.Z -m "vX.Y.Z"
-git push origin vX.Y.Z
-```
-
-If the push fails, report it. Don't retry with force.
-
-### 2c. Verify (bounded, ~15 minutes, poll 30s)
-
-1. The "Create GitHub Release" run for the tag succeeds (find it with `gh run list --workflow release.yml --event push --branch vX.Y.Z --json databaseId,headSha,status,conclusion`, and require `headSha` to equal `git rev-parse vX.Y.Z^{commit}`; then `gh run view <id>`).
-2. The nested Pages deploy job succeeds (production updates only for stable tags).
-3. `gh release view vX.Y.Z` shows the notes from the changelog (not auto-generated).
-
-On failure, show `gh run view <id> --log-failed` and stop. Suggest the fix and don't retag. Recovery options are re-running the workflow or `workflow_dispatch` with the existing tag. Ask the user first.
-
-### 2d. Report
-
-Release URL, the site URL, and a short summary of what shipped.
+Report the release PR URL (if created in this run), the GitHub Release URL, the site URL (`https://stringhabit.com/`), the workflow run URL, and a short summary of what shipped.
 
 ## Stop conditions
 
-Stop and report (don't guess) when: pre-flight fails, the version is ambiguous, local checks fail and can't be fixed, the ship-pr loop escalates, or any workflow fails.
+Stop and report (do not guess) when: pre-flight fails, the version is ambiguous or cancelled, the PR touches unexpected files, local checks or CI fail, merge or push fails, or any release/deploy workflow fails or times out.
