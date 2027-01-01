@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.0] - 2027-01-01
+
 ### Added
 
 - Added **Learn** sub-mode (**Scale Explorer & Positions**) inside the renamed **Scales** tab (`#/scales`), matching the **Chords** screen design: interactive 6-string fretboard (`Frets 0–15/17`), **Notes / Intervals / Fingers** display toggle, **Show Full Neck** ghost overlay, **Show Fret Numbers**, unified toolbar with `← Prev` / `Next →` and `Pos 1`–`Pos 5` chips, **Play** (`Space`) with **Asc & Desc** toggle animated Web Audio playback with speed and auto-play options, synchronized vertical SVG box diagram, clickable **Scale Formula** audition pills, 12 chromatic roots, 8 scale types (**Minor Pentatonic**, **Major Pentatonic**, **Major (Ionian)**, **Natural Minor**, **Blues**, **Dorian**, **Mixolydian**, **Harmonic Minor**), and 5 clickable neck-position thumbnails.
@@ -119,7 +121,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Responsive layouts for tablet and phone viewports, welcome onboarding modal with Help button, Feedback dialog with GitHub issue templates, and GitHub Actions workflow for GitHub Pages deployment.
 - Extracted Stitch design system (`.stitch/DESIGN.md`), project metadata (`.stitch/metadata.json`), and static UI state snapshots for v2 design iteration.
 
-[unreleased]: https://github.com/nulldriver/stringhabit/compare/v2.5.0...HEAD
+[unreleased]: https://github.com/nulldriver/stringhabit/compare/v2.6.0...HEAD
+[2.6.0]: https://github.com/nulldriver/stringhabit/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/nulldriver/stringhabit/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/nulldriver/stringhabit/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/nulldriver/stringhabit/compare/v2.2.0...v2.3.0
