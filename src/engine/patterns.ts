@@ -9,6 +9,7 @@ import {
   type AccidentalStyle,
   type FretNote,
 } from './theory';
+import { spellScaleNote, type ScaleTypeId } from './scales';
 
 export type PatternCategory =
   | 'spider'
@@ -16,7 +17,11 @@ export type PatternCategory =
   | 'major-3nps'
   | 'minor-pentatonic'
   | 'major-pentatonic'
-  | 'natural-minor';
+  | 'natural-minor'
+  | 'blues'
+  | 'dorian'
+  | 'mixolydian'
+  | 'harmonic-minor';
 
 export type PatternDirection = 'asc' | 'desc' | 'asc-desc';
 
@@ -124,6 +129,15 @@ export const PATTERN_CATEGORIES: readonly PatternCategoryMeta[] = [
     shortLabel: 'Nat Minor',
     isScale: true,
   },
+  { id: 'blues', label: 'Blues Scale', shortLabel: 'Blues', isScale: true },
+  { id: 'dorian', label: 'Dorian Mode (3NPS)', shortLabel: 'Dorian', isScale: true },
+  { id: 'mixolydian', label: 'Mixolydian Mode (3NPS)', shortLabel: 'Mixolydian', isScale: true },
+  {
+    id: 'harmonic-minor',
+    label: 'Harmonic Minor (3NPS)',
+    shortLabel: 'Harm Minor',
+    isScale: true,
+  },
 ];
 
 export const PATTERN_DIRECTION_OPTIONS: readonly {
@@ -227,6 +241,38 @@ const SCALE_SHAPE_OFFSETS: Readonly<
     [1, 3, 5],
     [2, 3, 5],
   ],
+  blues: [
+    [0, 3],
+    [0, 1, 2],
+    [0, 2],
+    [0, 2, 3],
+    [0, 3],
+    [0, 3],
+  ],
+  dorian: [
+    [0, 2, 3],
+    [0, 2, 4],
+    [0, 2, 4],
+    [0, 2, 4],
+    [2, 3, 5],
+    [2, 3, 5],
+  ],
+  mixolydian: [
+    [0, 2, 4],
+    [0, 2, 4],
+    [0, 2, 4],
+    [1, 2, 4],
+    [2, 3, 5],
+    [2, 4, 5],
+  ],
+  'harmonic-minor': [
+    [0, 2, 3],
+    [0, 2, 3],
+    [1, 2, 4],
+    [0, 2, 4],
+    [1, 4, 5],
+    [2, 3, 5],
+  ],
 };
 
 const SCALE_ALLOWS_OPEN_ROOT: Readonly<Record<Exclude<PatternCategory, 'spider'>, boolean>> = {
@@ -235,10 +281,16 @@ const SCALE_ALLOWS_OPEN_ROOT: Readonly<Record<Exclude<PatternCategory, 'spider'>
   'minor-pentatonic': true,
   'major-pentatonic': false,
   'natural-minor': true,
+  blues: true,
+  dorian: true,
+  mixolydian: true,
+  'harmonic-minor': true,
 };
 
 const MAJOR_FLAT_ROOTS: ReadonlySet<number> = new Set([5, 10, 3, 8, 1, 6]); // F, Bb, Eb, Ab, Db, Gb
 const MINOR_FLAT_ROOTS: ReadonlySet<number> = new Set([2, 7, 0, 5, 10, 3]); // D, G, C, F, Bb, Eb
+const MIXOLYDIAN_FLAT_ROOTS: ReadonlySet<number> = new Set([0, 5, 10, 3, 8, 1, 6]); // C, F, Bb, Eb, Ab, Db, Gb
+const DORIAN_FLAT_ROOTS: ReadonlySet<number> = new Set([7, 0, 5, 10, 3, 8]); // G, C, F, Bb, Eb, Ab
 
 export const DEFAULT_MORNING_ROUTINE: PracticeRoutine = {
   id: 'morning-warmup',
@@ -309,8 +361,19 @@ export function getScaleAccidentalStyle(
 ): AccidentalStyle {
   if (category === 'spider') return fallbackAccidentalStyle;
   const pc = normalizePc(rootPc);
-  if (category === 'minor-pentatonic' || category === 'natural-minor') {
+  if (
+    category === 'minor-pentatonic' ||
+    category === 'natural-minor' ||
+    category === 'blues' ||
+    category === 'harmonic-minor'
+  ) {
     return MINOR_FLAT_ROOTS.has(pc) ? 'flat' : 'sharp';
+  }
+  if (category === 'dorian') {
+    return DORIAN_FLAT_ROOTS.has(pc) ? 'flat' : 'sharp';
+  }
+  if (category === 'mixolydian') {
+    return MIXOLYDIAN_FLAT_ROOTS.has(pc) ? 'flat' : 'sharp';
   }
   return MAJOR_FLAT_ROOTS.has(pc) ? 'flat' : 'sharp';
 }
@@ -338,6 +401,14 @@ export function getKeyLabel(
       return `${noteName} Major Pentatonic`;
     case 'natural-minor':
       return `${noteName} Natural Minor`;
+    case 'blues':
+      return `${noteName} Blues`;
+    case 'dorian':
+      return `${noteName} Dorian`;
+    case 'mixolydian':
+      return `${noteName} Mixolydian`;
+    case 'harmonic-minor':
+      return `${noteName} Harmonic Minor`;
   }
 }
 
@@ -425,6 +496,11 @@ function applyScaleSequence(
   return out;
 }
 
+function toScaleTypeId(category: Exclude<PatternCategory, 'spider'>): ScaleTypeId {
+  if (category === 'major-caged' || category === 'major-3nps') return 'major';
+  return category;
+}
+
 function buildScaleNotes(
   category: Exclude<PatternCategory, 'spider'>,
   rootPc: number,
@@ -436,6 +512,7 @@ function buildScaleNotes(
   const normalizedRoot = normalizePc(rootPc);
   const rootFret = getRootFretOnLowE(normalizedRoot, SCALE_ALLOWS_OPEN_ROOT[category]);
   const offsetsByString = SCALE_SHAPE_OFFSETS[category];
+  const scaleTypeId = toScaleTypeId(category);
   const baseNotes: PatternNote[] = [];
 
   for (let i = 0; i < STRINGS_LOW_TO_HIGH.length; i++) {
@@ -449,7 +526,7 @@ function buildScaleNotes(
       baseNotes.push({
         ...note,
         isRoot: note.pc === normalizedRoot,
-        label: formatPitchClass(note.pc, accidentalStyle),
+        label: spellScaleNote(normalizedRoot, scaleTypeId, note.pc, accidentalStyle),
       });
     }
   }
@@ -640,6 +717,10 @@ export function generateDefaultStepTitle(
     'minor-pentatonic': activeRoots.length > 1 ? 'Minor Pentatonics' : 'Minor Pentatonic',
     'major-pentatonic': activeRoots.length > 1 ? 'Major Pentatonics' : 'Major Pentatonic',
     'natural-minor': activeRoots.length > 1 ? 'Natural Minors' : 'Natural Minor',
+    blues: activeRoots.length > 1 ? 'Blues Scales' : 'Blues Scale',
+    dorian: activeRoots.length > 1 ? 'Dorian Modes' : 'Dorian Mode',
+    mixolydian: activeRoots.length > 1 ? 'Mixolydian Modes' : 'Mixolydian Mode',
+    'harmonic-minor': activeRoots.length > 1 ? 'Harmonic Minors' : 'Harmonic Minor',
   };
 
   if (activeRoots.length === 1) {
@@ -663,7 +744,11 @@ function isValidCategory(value: unknown): value is PatternCategory {
     value === 'major-3nps' ||
     value === 'minor-pentatonic' ||
     value === 'major-pentatonic' ||
-    value === 'natural-minor'
+    value === 'natural-minor' ||
+    value === 'blues' ||
+    value === 'dorian' ||
+    value === 'mixolydian' ||
+    value === 'harmonic-minor'
   );
 }
 

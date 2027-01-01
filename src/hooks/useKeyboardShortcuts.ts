@@ -1,16 +1,20 @@
 import { useEffect } from 'react';
-import type { AppView, ChordsSubMode } from '../data/presets';
+import type { AppView, ChordsSubMode, ScalesSubMode } from '../data/presets';
 
 interface UseKeyboardShortcutsParams {
   readonly activeView: AppView;
   readonly dialogOpen: boolean;
   readonly testAnswered: boolean;
+  readonly scalesSubMode?: ScalesSubMode;
   readonly chordsSubMode?: ChordsSubMode;
   readonly onToggleLearn: () => void;
   readonly onStepLearn: () => void;
   readonly onNextQuiz: () => void;
   readonly onToggleTunerMic: () => void;
   readonly onToggleMetronome: () => void;
+  readonly onPlayScale?: () => void;
+  readonly onPrevScalePosition?: () => void;
+  readonly onNextScalePosition?: () => void;
   readonly onToggleRoutine?: () => void;
   readonly onNextRoutineStep?: () => void;
   readonly onPrevRoutineStep?: () => void;
@@ -26,12 +30,16 @@ export function useKeyboardShortcuts({
   activeView,
   dialogOpen,
   testAnswered,
+  scalesSubMode = 'learn',
   chordsSubMode = 'learn',
   onToggleLearn,
   onStepLearn,
   onNextQuiz,
   onToggleTunerMic,
   onToggleMetronome,
+  onPlayScale,
+  onPrevScalePosition,
+  onNextScalePosition,
   onToggleRoutine,
   onNextRoutineStep,
   onPrevRoutineStep,
@@ -51,7 +59,7 @@ export function useKeyboardShortcuts({
 
       if (e.code === 'KeyM' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) {
         e.preventDefault();
-        if (activeView === 'practice' && onToggleRoutine) {
+        if (activeView === 'scales' && scalesSubMode === 'practice' && onToggleRoutine) {
           onToggleRoutine();
         } else if (
           activeView === 'chords' &&
@@ -95,18 +103,33 @@ export function useKeyboardShortcuts({
           e.preventDefault();
           onNextQuiz();
         }
-      } else if (activeView === 'practice') {
-        if (e.code === 'Space' && !isButtonFocused && onToggleRoutine) {
-          e.preventDefault();
-          if (!e.repeat) {
-            onToggleRoutine();
+      } else if (activeView === 'scales') {
+        if (scalesSubMode === 'learn') {
+          if (e.code === 'Space' && !isButtonFocused && onPlayScale) {
+            e.preventDefault();
+            if (!e.repeat) {
+              onPlayScale();
+            }
+          } else if (e.code === 'ArrowRight' && onNextScalePosition) {
+            e.preventDefault();
+            onNextScalePosition();
+          } else if (e.code === 'ArrowLeft' && onPrevScalePosition) {
+            e.preventDefault();
+            onPrevScalePosition();
           }
-        } else if (e.code === 'ArrowRight' && onNextRoutineStep) {
-          e.preventDefault();
-          onNextRoutineStep();
-        } else if (e.code === 'ArrowLeft' && onPrevRoutineStep) {
-          e.preventDefault();
-          onPrevRoutineStep();
+        } else {
+          if (e.code === 'Space' && !isButtonFocused && onToggleRoutine) {
+            e.preventDefault();
+            if (!e.repeat) {
+              onToggleRoutine();
+            }
+          } else if (e.code === 'ArrowRight' && onNextRoutineStep) {
+            e.preventDefault();
+            onNextRoutineStep();
+          } else if (e.code === 'ArrowLeft' && onPrevRoutineStep) {
+            e.preventDefault();
+            onPrevRoutineStep();
+          }
         }
       } else if (activeView === 'chords') {
         if (chordsSubMode === 'learn') {
@@ -145,12 +168,16 @@ export function useKeyboardShortcuts({
     activeView,
     dialogOpen,
     testAnswered,
+    scalesSubMode,
     chordsSubMode,
     onToggleLearn,
     onStepLearn,
     onNextQuiz,
     onToggleTunerMic,
     onToggleMetronome,
+    onPlayScale,
+    onPrevScalePosition,
+    onNextScalePosition,
     onToggleRoutine,
     onNextRoutineStep,
     onPrevRoutineStep,

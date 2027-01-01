@@ -4,7 +4,7 @@ import { APP_TABS, type AppView } from '../data/presets';
 export interface TopBarProps {
   readonly activeView: AppView;
   readonly soundEnabled: boolean;
-  readonly practiceRunning?: boolean;
+  readonly scalesRunning?: boolean;
   readonly chordsRunning?: boolean;
   readonly metronomeRunning: boolean;
   readonly tunerListening: boolean;
@@ -16,7 +16,7 @@ export interface TopBarProps {
 export const TopBar: React.FC<TopBarProps> = ({
   activeView,
   soundEnabled,
-  practiceRunning = false,
+  scalesRunning = false,
   chordsRunning = false,
   metronomeRunning,
   tunerListening,
@@ -115,9 +115,9 @@ export const TopBar: React.FC<TopBarProps> = ({
         {APP_TABS.map((tab) => {
           const isActive = activeView === tab.id;
           const isLiveDot =
-            (tab.id === 'practice' && practiceRunning) ||
+            (tab.id === 'scales' && scalesRunning) ||
             (tab.id === 'chords' && chordsRunning) ||
-            (tab.id === 'metronome' && metronomeRunning && !practiceRunning && !chordsRunning) ||
+            (tab.id === 'metronome' && metronomeRunning && !scalesRunning && !chordsRunning) ||
             (tab.id === 'tuner' && tunerListening);
 
           return (

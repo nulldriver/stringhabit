@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { AppView } from '../data/presets';
+import type { AppView, ScalesSubMode } from '../data/presets';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
 
 function fireKey(code: string) {
@@ -8,13 +8,16 @@ function fireKey(code: string) {
   window.dispatchEvent(event);
 }
 
-function setup(activeView: AppView, dialogOpen = false) {
+function setup(activeView: AppView, dialogOpen = false, scalesSubMode: ScalesSubMode = 'practice') {
   const handlers = {
     onToggleLearn: vi.fn(),
     onStepLearn: vi.fn(),
     onNextQuiz: vi.fn(),
     onToggleTunerMic: vi.fn(),
     onToggleMetronome: vi.fn(),
+    onPlayScale: vi.fn(),
+    onPrevScalePosition: vi.fn(),
+    onNextScalePosition: vi.fn(),
     onToggleRoutine: vi.fn(),
     onNextRoutineStep: vi.fn(),
     onPrevRoutineStep: vi.fn(),
@@ -25,6 +28,7 @@ function setup(activeView: AppView, dialogOpen = false) {
       activeView,
       dialogOpen,
       testAnswered: false,
+      scalesSubMode,
       ...handlers,
     }),
   );
@@ -54,8 +58,31 @@ describe('useKeyboardShortcuts', () => {
     expect(handlers.onToggleMetronome).toHaveBeenCalledTimes(1);
   });
 
-  it('binds Space, M, ArrowRight, and ArrowLeft on the Practice view unless a dialog is open', () => {
-    const activeHandlers = setup('practice', false);
+  it('binds Space, ArrowRight, ArrowLeft for position playback and M for metronome on Scales Learn', () => {
+    const activeHandlers = setup('scales', false, 'learn');
+
+    fireKey('Space');
+    expect(activeHandlers.onPlayScale).toHaveBeenCalledTimes(1);
+
+    fireKey('KeyM');
+    expect(activeHandlers.onToggleMetronome).toHaveBeenCalledTimes(1);
+    expect(activeHandlers.onToggleRoutine).not.toHaveBeenCalled();
+
+    fireKey('ArrowRight');
+    expect(activeHandlers.onNextScalePosition).toHaveBeenCalledTimes(1);
+
+    fireKey('ArrowLeft');
+    expect(activeHandlers.onPrevScalePosition).toHaveBeenCalledTimes(1);
+
+    const dialogHandlers = setup('scales', true, 'learn');
+    fireKey('Space');
+    fireKey('ArrowRight');
+    expect(dialogHandlers.onPlayScale).not.toHaveBeenCalled();
+    expect(dialogHandlers.onNextScalePosition).not.toHaveBeenCalled();
+  });
+
+  it('binds Space, M, ArrowRight, and ArrowLeft on Scales Practice unless a dialog is open', () => {
+    const activeHandlers = setup('scales', false, 'practice');
 
     fireKey('Space');
     expect(activeHandlers.onToggleRoutine).toHaveBeenCalledTimes(1);
@@ -70,7 +97,7 @@ describe('useKeyboardShortcuts', () => {
     fireKey('ArrowLeft');
     expect(activeHandlers.onPrevRoutineStep).toHaveBeenCalledTimes(1);
 
-    const dialogHandlers = setup('practice', true);
+    const dialogHandlers = setup('scales', true, 'practice');
     fireKey('Space');
     fireKey('KeyM');
     fireKey('ArrowRight');
@@ -79,7 +106,7 @@ describe('useKeyboardShortcuts', () => {
   });
 
   it('ignores Space events on focused role="button" elements or already-handled events', () => {
-    const handlers = setup('practice');
+    const handlers = setup('scales', false, 'practice');
 
     const cell = document.createElement('div');
     cell.setAttribute('role', 'button');
@@ -103,7 +130,7 @@ describe('useKeyboardShortcuts', () => {
   });
 
   it('ignores repeated Space keydown events while still preventing default scroll', () => {
-    const handlers = setup('practice');
+    const handlers = setup('scales', false, 'practice');
 
     const repeatEvent = new KeyboardEvent('keydown', {
       code: 'Space',

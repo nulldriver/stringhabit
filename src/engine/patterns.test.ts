@@ -19,6 +19,10 @@ const SCALE_INTERVALS: Record<Exclude<PatternCategory, 'spider'>, readonly numbe
   'minor-pentatonic': [0, 3, 5, 7, 10],
   'major-pentatonic': [0, 2, 4, 7, 9],
   'natural-minor': [0, 2, 3, 5, 7, 8, 10],
+  blues: [0, 3, 5, 6, 7, 10],
+  dorian: [0, 2, 3, 5, 7, 9, 10],
+  mixolydian: [0, 2, 4, 5, 7, 9, 10],
+  'harmonic-minor': [0, 2, 3, 5, 7, 8, 11],
 };
 
 describe('patterns engine', () => {
@@ -472,5 +476,27 @@ describe('patterns engine', () => {
     expect(spiderDraft.steps[0].fingerPattern).toEqual([1, 3, 2, 4]);
     expect(spiderDraft.steps[0].startFret).toBe(3);
     expect(spiderDraft.steps[0].playbackOrder).toBeUndefined();
+  });
+
+  it('spells D Harmonic Minor with both B♭ and C♯ (not D♭) in routine segments', () => {
+    const [seg] = compileRoutineSegments({
+      id: 'd-harm',
+      name: 'D Harmonic Minor',
+      tempoLevels: [100],
+      steps: [
+        {
+          id: 's1',
+          title: 'D Harmonic Minor',
+          category: 'harmonic-minor',
+          roots: [2],
+          direction: 'asc',
+          repeats: 1,
+        },
+      ],
+    });
+    const labels = new Set(seg.patternPositions.map((p) => p.label));
+    expect(labels.has('B♭')).toBe(true);
+    expect(labels.has('C♯')).toBe(true);
+    expect(labels.has('D♭')).toBe(false);
   });
 });
