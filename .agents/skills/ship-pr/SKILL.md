@@ -40,7 +40,7 @@ If the 25 minute maximum is hit, **stop and report** (see Stop conditions).
 
 ### 3b. Collect
 
-- Unresolved review threads: `op plugin run -- gh api graphql` querying `pullRequest.reviewThreads` (`isResolved`, `isOutdated`, `path`, `line`, comments). Only handle unresolved threads.
+- Unresolved review threads: `op plugin run -- gh api graphql` querying `pullRequest.reviewThreads` (`isResolved`, `isOutdated`, `path`, `line`, comments). Paginate with `first: 100` and `pageInfo { hasNextPage endCursor }`, following `after: <endCursor>` until `hasNextPage` is false, so no thread is missed. Only handle unresolved threads.
 - Failing CI logs: `op plugin run -- gh run view <run-id> --log-failed`.
 
 ### 3c. Triage each thread
@@ -88,6 +88,6 @@ Post a concise summary comment on the PR (`op plugin run -- gh pr comment`) and 
 - **Needs your decision:** escalated and informative comments, with links.
 - **CI:** final check status.
 - **Changelog:** updated or intentionally skipped.
-- **Preview:** GitHub Pages branch preview at `/branches/<slug>/` (branch name sanitized into the slug), if the Pages workflow has run.
+- **Preview:** include the GitHub Pages branch preview (`/branches/<slug>/`, branch name sanitized into the slug) only if the Pages workflow ran successfully for the latest SHA. Otherwise omit this line or say no preview was deployed.
 
 Then stop. The user merges.
