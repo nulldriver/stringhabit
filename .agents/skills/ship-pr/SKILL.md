@@ -23,7 +23,7 @@ Take the current local changes from "reviewed locally" to "PR clean and ready fo
 
 ## Phase 2 — Open the PR
 
-First look for an open PR for this branch (`op plugin run -- gh pr list --head <branch> --state open --json number`). If one exists, reuse it and go to Phase 3. Otherwise create the PR against `main` with `op plugin run -- gh pr create`, filling in `.github/PULL_REQUEST_TEMPLATE.md` (summary, type of change, checklist ticked only for checks you actually ran; note that screenshots are needed for UI changes if you can't provide them). Record the PR number. Copilot review normally starts automatically; if no Copilot review has started after ~2 minutes, request one with `op plugin run -- gh pr edit <pr> --add-reviewer @copilot`. If that fails, report that review couldn't be requested.
+First look for an open PR for this branch (`op plugin run -- gh pr list --head <branch> --state open --json number`). If one exists, reuse it. Otherwise create the PR against `main` with `op plugin run -- gh pr create`, filling in `.github/PULL_REQUEST_TEMPLATE.md` (summary, type of change, checklist ticked only for checks you actually ran; note that screenshots are needed for UI changes if you can't provide them). Record the PR number (new or reused). Copilot review normally starts automatically; whether the PR is new or reused, if no Copilot review of the current head SHA has started after ~2 minutes, request one with `op plugin run -- gh pr edit <pr> --add-reviewer @copilot`. If that fails, report that review couldn't be requested.
 
 ## Phase 3 — Review loop (max 5 rounds)
 
@@ -34,7 +34,7 @@ Each round:
 Poll every 30s for the first 10 minutes, then every 60s, up to a **25 minute** maximum (based on PR history: Copilot median ≈3.5 min, p90 ≈9 min, with rare 14–44 min outliers), until **both** are true for the **current head SHA**:
 
 - CI checks have finished (`op plugin run -- gh pr checks <pr>`).
-- Copilot has reviewed that SHA. Compare the `commit_id` of Copilot's latest review (`op plugin run -- gh api repos/{owner}/{repo}/pulls/<pr>/reviews`) to `git rev-parse HEAD`. A review on an older SHA is stale; keep waiting.
+- Copilot has reviewed that SHA. Compare the `commit_id` of Copilot's latest review (`op plugin run -- gh api --paginate repos/{owner}/{repo}/pulls/<pr>/reviews` (paginate so the latest review isn't missed)) to `git rev-parse HEAD`. A review on an older SHA is stale; keep waiting.
 
 If the 25 minute maximum is hit, **stop and report** (see Stop conditions).
 
