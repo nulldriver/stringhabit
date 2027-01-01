@@ -146,4 +146,35 @@ describe('ScaleFretboard', () => {
     expect(rows[4].classList.contains('plucked')).toBe(false);
     expect(rows[4].querySelector('.string-wire')).toBe(wire5Before);
   });
+
+  it('styles open root strings with both chord-open and chord-root classes', () => {
+    const eMinPentPos1 = getScalePositions(4, 'minor-pentatonic')[0];
+
+    renderBoard({
+      position: eMinPentPos1,
+      fullNeckNotes: getFullNeckScaleNotes(4, 'minor-pentatonic', 15),
+      displayMode: 'fingers',
+    });
+
+    const lowEOpenPuck = screen.getByLabelText(/6th string, open/).querySelector('.note-puck');
+    expect(lowEOpenPuck?.classList.contains('chord-open')).toBe(true);
+    expect(lowEOpenPuck?.classList.contains('chord-root')).toBe(true);
+
+    const highEOpenPuck = screen.getByLabelText(/1st string, open/).querySelector('.note-puck');
+    expect(highEOpenPuck?.classList.contains('chord-open')).toBe(true);
+    expect(highEOpenPuck?.classList.contains('chord-root')).toBe(true);
+
+    const aOpenPuck = screen.getByLabelText(/5th string, open/).querySelector('.note-puck');
+    expect(aOpenPuck?.classList.contains('chord-open')).toBe(true);
+    expect(aOpenPuck?.classList.contains('chord-root')).toBe(false);
+
+    const dFret2Puck = screen.getByLabelText(/4th string, fret 2/).querySelector('.note-puck');
+    expect(dFret2Puck?.classList.contains('chord-root')).toBe(true);
+    expect(dFret2Puck?.classList.contains('chord-open')).toBe(false);
+
+    const lowEFret3Puck = screen.getByLabelText(/6th string, fret 3/).querySelector('.note-puck');
+    expect(lowEFret3Puck?.classList.contains('chord-tone')).toBe(true);
+    expect(lowEFret3Puck?.classList.contains('chord-open')).toBe(false);
+    expect(lowEFret3Puck?.classList.contains('chord-root')).toBe(false);
+  });
 });
