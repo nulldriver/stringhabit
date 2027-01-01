@@ -74,12 +74,15 @@ export const ChordsPracticePanel: React.FC<ChordsPracticePanelProps> = ({
         ? 100
         : 0;
 
-  const nextIndex = chords.length > 1 ? (state.chordIndex + 1) % chords.length : state.chordIndex;
+  const hasNextChord = chords.length > 1 && (loopEnabled || state.chordIndex < chords.length - 1);
+  const nextIndex = hasNextChord ? (state.chordIndex + 1) % chords.length : -1;
   const statusText =
     state.phase === 'count-in'
       ? `Count-in · Beat ${state.countInBeat || 1} of ${beats}. Get ready for ${currentChord?.fullName ?? 'chord'}.`
       : state.phase === 'playing' && currentChord
-        ? `Playing ${currentChord.fullName}. Next chord ${nextChord?.fullName ?? ''} in ${state.beatsRemainingInChord} beats.`
+        ? nextChord
+          ? `Playing ${currentChord.fullName}. Next chord ${nextChord.fullName} in ${state.beatsRemainingInChord} beats.`
+          : `Playing final chord ${currentChord.fullName}. ${state.beatsRemainingInChord} beats remaining.`
         : state.phase === 'completed'
           ? 'Progression complete.'
           : '';
@@ -160,15 +163,21 @@ export const ChordsPracticePanel: React.FC<ChordsPracticePanelProps> = ({
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-1">
               <span className="text-cyan font-mono text-[0.68rem] font-bold tracking-[0.06em] uppercase">
-                {state.phase === 'playing'
-                  ? `Next in ${state.beatsRemainingInChord} ${state.beatsRemainingInChord === 1 ? 'beat' : 'beats'}`
-                  : 'Up Next'}
+                {!nextChord
+                  ? 'End of Progression'
+                  : state.phase === 'playing'
+                    ? `Next in ${state.beatsRemainingInChord} ${state.beatsRemainingInChord === 1 ? 'beat' : 'beats'}`
+                    : 'Up Next'}
               </span>
               <div className="text-ink-primary text-[2rem] leading-none font-extrabold tracking-[-0.03em]">
-                {nextChord?.symbol ?? '—'}
+                {nextChord ? nextChord.symbol : 'Finish'}
               </div>
               <div className="text-ink-secondary truncate text-[0.78rem] font-medium">
-                {nextChord ? `${nextChord.fullName} · ${nextChord.voicing.name}` : '—'}
+                {nextChord
+                  ? `${nextChord.fullName} · ${nextChord.voicing.name}`
+                  : state.phase === 'completed'
+                    ? 'Progression complete'
+                    : 'Stops after this chord'}
               </div>
             </div>
 
@@ -185,9 +194,11 @@ export const ChordsPracticePanel: React.FC<ChordsPracticePanelProps> = ({
 
           <div className="flex items-center justify-between gap-2">
             <span className="border-cyan/45 bg-cyan/14 text-cyan rounded-full border px-2 py-0.5 text-[0.68rem] font-bold">
-              Prepare
+              {nextChord ? 'Prepare' : 'Done'}
             </span>
-            <span className="text-ink-muted font-mono text-[0.7rem]">Up next</span>
+            <span className="text-ink-muted font-mono text-[0.7rem]">
+              {nextChord ? 'Up next' : 'Loop off'}
+            </span>
           </div>
         </div>
 
@@ -240,7 +251,7 @@ export const ChordsPracticePanel: React.FC<ChordsPracticePanelProps> = ({
       >
         {chords.map((item, idx) => {
           const isCurrent = idx === state.chordIndex;
-          const isNext = chords.length > 1 && idx === nextIndex && !isCurrent;
+          const isNext = nextIndex !== -1 && idx === nextIndex && !isCurrent;
           const title = item.roman ? `${item.roman} · ${item.symbol}` : item.symbol;
           const voicingLabel =
             item.voicing.isOpen && item.voicing.baseFret === 1

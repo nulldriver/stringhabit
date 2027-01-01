@@ -98,17 +98,21 @@ export function useChordPractice({
     setState(next);
   }, []);
 
-  const triggerChordStrum = useCallback((chord: ProgressionChord | undefined, accent = true) => {
-    if (!chord || !autoStrumRef.current) return;
-    const freqs = chord.voicing.notes.map((n) => n.freq);
-    const beatSec = 60 / Math.max(40, bpmRef.current);
-    const duration = Math.min(2.6, Math.max(0.8, beatSec * beatsPerBarRef.current * 0.95));
-    guitarAudio.strum(freqs, {
-      speed: strumSpeedRef.current,
-      duration,
-      gainMultiplier: accent ? 1 : 0.72,
-    });
-  }, []);
+  const triggerChordStrum = useCallback(
+    (chord: ProgressionChord | undefined, accent = true, startTime?: number) => {
+      if (!chord || !autoStrumRef.current) return;
+      const freqs = chord.voicing.notes.map((n) => n.freq);
+      const beatSec = 60 / Math.max(40, bpmRef.current);
+      const duration = Math.min(2.6, Math.max(0.8, beatSec * beatsPerBarRef.current * 0.95));
+      guitarAudio.strum(freqs, {
+        speed: strumSpeedRef.current,
+        duration,
+        gainMultiplier: accent ? 1 : 0.72,
+        startTime,
+      });
+    },
+    [],
+  );
 
   const handleMetronomeTick = useCallback(
     (tick: MetronomeTick) => {
@@ -134,7 +138,7 @@ export function useChordPractice({
         }
 
         const startChord = list[prev.chordIndex] ?? list[0];
-        triggerChordStrum(startChord, true);
+        triggerChordStrum(startChord, true, tick.time);
         commit({
           ...prev,
           phase: 'playing',
@@ -153,7 +157,7 @@ export function useChordPractice({
         const nextBar = Math.floor(nextBeat / bpb) + 1;
         const isNewBarDownbeat = nextBeat % bpb === 0;
         if (isNewBarDownbeat) {
-          triggerChordStrum(list[prev.chordIndex], nextBeat === 0);
+          triggerChordStrum(list[prev.chordIndex], nextBeat === 0, tick.time);
         }
         commit({
           ...prev,
@@ -168,7 +172,7 @@ export function useChordPractice({
       // Transition to the next chord in the progression
       const nextIndex = prev.chordIndex + 1;
       if (nextIndex < list.length) {
-        triggerChordStrum(list[nextIndex], true);
+        triggerChordStrum(list[nextIndex], true, tick.time);
         commit({
           ...prev,
           chordIndex: nextIndex,
@@ -194,7 +198,7 @@ export function useChordPractice({
           onTransitionBpm(nextBpm, tick.time, tick.stepInBar);
         }
 
-        triggerChordStrum(list[0], true);
+        triggerChordStrum(list[0], true, tick.time);
         commit({
           ...prev,
           chordIndex: 0,
@@ -282,6 +286,7 @@ export function useChordPractice({
       beatsRemainingInChord: beatsPerBarRef.current * barsPerChordRef.current,
       countInBeat: 0,
     });
+    guitarAudio.stopAll();
     onStopMetronome();
   }, [commit, onStopMetronome]);
 
@@ -327,10 +332,22 @@ export function useChordPractice({
       const clamped = ((index % list.length) + list.length) % list.length;
       const totalBeats = beatsPerBarRef.current * barsPerChordRef.current;
       const prev = stateRef.current;
-      const isPlaying = prev.phase === 'playing';
+      const isActive = prev.phase === 'playing' || prev.phase === 'count-in';
 
-      if (isPlaying) {
-        triggerChordStrum(list[clamped], true);
+      if (isActive) {
+        guitarAudio.stopAll();
+        countInRemainingRef.current = 0;
+        commit({
+          ...prev,
+          phase: 'playing',
+          chordIndex: clamped,
+          barInChord: 1,
+          beatInChord: -1,
+          beatsRemainingInChord: totalBeats,
+          countInBeat: 0,
+        });
+        onStartMetronome();
+        return;
       }
 
       commit({
@@ -339,10 +356,9 @@ export function useChordPractice({
         barInChord: 1,
         beatInChord: 0,
         beatsRemainingInChord: totalBeats,
-        strumSeq: isPlaying ? prev.strumSeq + 1 : prev.strumSeq,
       });
     },
-    [commit, triggerChordStrum],
+    [commit, onStartMetronome],
   );
 
   const nextChord = useCallback(() => {
@@ -353,23 +369,41 @@ export function useChordPractice({
     selectChord(stateRef.current.chordIndex - 1);
   }, [selectChord]);
 
-  // Keep chordIndex in bounds when progression changes
+  const progressionKey = chords.map((c) => `${c.id}:${c.voicing.id}`).join('|');
+  const prevProgressionKeyRef = useRef(progressionKey);
+  const prevTimingKeyRef = useRef(`${beatsPerBar}:${barsPerChord}`);
+
+  // Reset or restart cleanly when the progression changes
   useEffect(() => {
+    const changed = prevProgressionKeyRef.current !== progressionKey;
+    prevProgressionKeyRef.current = progressionKey;
+    if (!changed) return;
+
     const prev = stateRef.current;
     if (chords.length === 0) return;
-    if (prev.chordIndex >= chords.length) {
-      commit({
-        ...prev,
-        chordIndex: 0,
-        barInChord: 1,
-        beatInChord: 0,
-        beatsRemainingInChord: beatsPerBarRef.current * barsPerChordRef.current,
-      });
-    }
-  }, [chords.length, commit]);
 
-  // Update beatsRemainingInChord when time signature or barsPerChord changes while idle
+    if (prev.phase === 'playing' || prev.phase === 'count-in') {
+      guitarAudio.stopAll();
+      start(0);
+      return;
+    }
+
+    commit({
+      ...prev,
+      chordIndex: 0,
+      barInChord: 1,
+      beatInChord: 0,
+      beatsRemainingInChord: beatsPerBarRef.current * barsPerChordRef.current,
+    });
+  }, [progressionKey, chords.length, commit, start]);
+
+  // Update timing counters and resync metronome when time signature or barsPerChord changes
   useEffect(() => {
+    const timingKey = `${beatsPerBar}:${barsPerChord}`;
+    const changed = prevTimingKeyRef.current !== timingKey;
+    prevTimingKeyRef.current = timingKey;
+    if (!changed) return;
+
     const prev = stateRef.current;
     if (prev.phase === 'idle' || prev.phase === 'completed') {
       commit({
@@ -378,15 +412,22 @@ export function useChordPractice({
         beatInChord: 0,
         beatsRemainingInChord: totalBeatsPerChord,
       });
-    } else if (prev.phase === 'count-in') {
-      countInRemainingRef.current = beatsPerBar;
-      commit({
-        ...prev,
-        countInBeat: 0,
-        beatsRemainingInChord: totalBeatsPerChord,
-      });
+      return;
     }
-  }, [beatsPerBar, totalBeatsPerChord, commit]);
+
+    guitarAudio.stopAll();
+    const stayingInCountIn = prev.phase === 'count-in' && countInRef.current;
+    countInRemainingRef.current = stayingInCountIn ? beatsPerBar : 0;
+    commit({
+      ...prev,
+      phase: stayingInCountIn ? 'count-in' : 'playing',
+      barInChord: 1,
+      beatInChord: stayingInCountIn ? 0 : -1,
+      beatsRemainingInChord: totalBeatsPerChord,
+      countInBeat: 0,
+    });
+    onStartMetronome();
+  }, [beatsPerBar, barsPerChord, totalBeatsPerChord, commit, onStartMetronome]);
 
   // Pause safely when tab loses visibility
   useEffect(() => {
@@ -403,7 +444,8 @@ export function useChordPractice({
 
   const safeIndex = chords.length > 0 ? Math.min(state.chordIndex, chords.length - 1) : 0;
   const currentChord = chords[safeIndex] ?? null;
-  const nextChordItem = chords.length > 1 ? chords[(safeIndex + 1) % chords.length] : currentChord;
+  const hasNextChord = chords.length > 1 && (loopEnabled || safeIndex < chords.length - 1);
+  const nextChordItem = hasNextChord ? chords[(safeIndex + 1) % chords.length] : null;
 
   return {
     state: {

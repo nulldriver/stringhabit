@@ -20,6 +20,7 @@ describe('useChordPractice', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(guitarAudio, 'strum').mockImplementation(() => {});
+    vi.spyOn(guitarAudio, 'stopAll').mockImplementation(() => {});
   });
 
   it('runs count-in, counts down beats, advances chords, and triggers auto-strum', () => {
@@ -59,12 +60,16 @@ describe('useChordPractice', () => {
     act(() => result.current.handleMetronomeTick(makeTick(0, 2.0, true)));
     expect(result.current.state.phase).toBe('count-in');
 
-    // First playing beat lands on chord 0 (G)
+    // First playing beat lands on chord 0 (G) with scheduled tick.time
     act(() => result.current.handleMetronomeTick(makeTick(0, 2.0)));
     expect(result.current.state.phase).toBe('playing');
     expect(result.current.state.chordIndex).toBe(0);
     expect(result.current.state.beatsRemainingInChord).toBe(4);
     expect(guitarAudio.strum).toHaveBeenCalledTimes(1);
+    expect(guitarAudio.strum).toHaveBeenLastCalledWith(
+      expect.any(Array),
+      expect.objectContaining({ startTime: 2.0 }),
+    );
 
     // Beats 2, 3, 4 count down
     act(() => result.current.handleMetronomeTick(makeTick(1, 2.5)));
@@ -78,6 +83,10 @@ describe('useChordPractice', () => {
     expect(result.current.state.chordIndex).toBe(1);
     expect(result.current.state.changesCount).toBe(1);
     expect(guitarAudio.strum).toHaveBeenCalledTimes(2);
+    expect(guitarAudio.strum).toHaveBeenLastCalledWith(
+      expect.any(Array),
+      expect.objectContaining({ startTime: 4.0 }),
+    );
   });
 
   it('ramps tempo after configured loop count up to target BPM', () => {
@@ -140,6 +149,58 @@ describe('useChordPractice', () => {
     }
 
     expect(result.current.state.phase).toBe('completed');
+    expect(result.current.nextChordItem).toBeNull();
     expect(onStopMetronome).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops audio and restarts metronome when selecting a chord, changing barsPerChord, or swapping progressions while active', () => {
+    const chordsA = buildProgressionChords('two-chord-switch', 7, 'sharp', []);
+    const chordsB = buildProgressionChords('pop-1-5-6-4', 0, 'sharp', []);
+    const onStartMetronome = vi.fn();
+
+    const { result, rerender } = renderHook(
+      ({ chords, barsPerChord }) =>
+        useChordPractice({
+          chords,
+          bpm: 90,
+          timeSignature: '4/4',
+          barsPerChord,
+          countInEnabled: false,
+          autoStrumEnabled: true,
+          strumSpeed: 'medium',
+          loopEnabled: true,
+          tempoRamp: { enabled: false, stepBpm: 4, everyLoops: 4, targetBpm: 120 },
+          onStartMetronome,
+          onStopMetronome: vi.fn(),
+          onTransitionBpm: vi.fn(),
+        }),
+      { initialProps: { chords: chordsA, barsPerChord: 1 as 1 | 2 | 4 } },
+    );
+
+    act(() => result.current.start());
+    expect(onStartMetronome).toHaveBeenCalledTimes(1);
+
+    // Select chord while active -> stopAll + beatInChord -1 + restart metronome
+    act(() => result.current.selectChord(1));
+    expect(guitarAudio.stopAll).toHaveBeenCalledTimes(1);
+    expect(result.current.state.chordIndex).toBe(1);
+    expect(result.current.state.beatInChord).toBe(-1);
+    expect(onStartMetronome).toHaveBeenCalledTimes(2);
+
+    // Change barsPerChord while active -> stopAll + updated beatsRemaining + restart metronome
+    rerender({ chords: chordsA, barsPerChord: 2 });
+    expect(guitarAudio.stopAll).toHaveBeenCalledTimes(2);
+    expect(result.current.state.beatsRemainingInChord).toBe(8);
+    expect(onStartMetronome).toHaveBeenCalledTimes(3);
+
+    // Change progression while active -> stopAll + restart at chord 0
+    rerender({ chords: chordsB, barsPerChord: 2 });
+    expect(guitarAudio.stopAll).toHaveBeenCalledTimes(3);
+    expect(result.current.state.chordIndex).toBe(0);
+    expect(onStartMetronome).toHaveBeenCalledTimes(4);
+
+    // Stop calls guitarAudio.stopAll()
+    act(() => result.current.stop());
+    expect(guitarAudio.stopAll).toHaveBeenCalledTimes(4);
   });
 });

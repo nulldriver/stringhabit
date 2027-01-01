@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   CHORD_DISPLAY_OPTIONS,
   DEFAULT_FRETBOARD_INLAY,
@@ -64,6 +64,11 @@ export const ChordFretboard: React.FC<ChordFretboardProps> = ({
     stringNumber: null,
     seq: 0,
   });
+  const [focusedCell, setFocusedCell] = useState<{ stringNumber: number; fret: number }>({
+    stringNumber: 1,
+    fret: 0,
+  });
+  const cellRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
   const activeNoteMap = useMemo(() => {
     const map = new Map<string, ChordVoicingNote>();
@@ -106,15 +111,26 @@ export const ChordFretboard: React.FC<ChordFretboardProps> = ({
       ? CHORD_DISPLAY_OPTIONS.filter((opt) => opt.value !== 'intervals')
       : CHORD_DISPLAY_OPTIONS;
 
+  const effectiveDisplayMode: ChordDisplayMode =
+    subMode === 'practice' && displayMode === 'intervals' ? 'fingers' : displayMode;
+
   const getPuckLabel = (note: ChordVoicingNote): string => {
-    if (displayMode === 'notes') return note.label;
-    if (displayMode === 'intervals') return note.interval;
+    if (effectiveDisplayMode === 'notes') return note.label;
+    if (effectiveDisplayMode === 'intervals') return note.interval;
     return note.fret === 0 ? '○' : note.finger ? String(note.finger) : note.label;
   };
 
   const handleFretClick = (note: FretNote) => {
     guitarAudio.pluck(note.freq, 1.3);
+    setFocusedCell({ stringNumber: note.stringNumber, fret: note.fret });
     setPluckedState((prev) => ({ stringNumber: note.stringNumber, seq: prev.seq + 1 }));
+  };
+
+  const moveFocus = (stringNumber: number, fret: number) => {
+    const nextString = Math.min(6, Math.max(1, stringNumber));
+    const nextFret = Math.min(MAX_FRET, Math.max(0, fret));
+    setFocusedCell({ stringNumber: nextString, fret: nextFret });
+    cellRefs.current.get(`${nextString}:${nextFret}`)?.focus();
   };
 
   const renderCell = (
@@ -131,6 +147,27 @@ export const ChordFretboard: React.FC<ChordFretboardProps> = ({
     const activeNote = activeNoteMap.get(key);
     const nextGhost = nextShapeGhostMap.get(key);
     const showAltGhost = alternateGhostSet.has(key);
+    const isFocused = focusedCell.stringNumber === stringNumber && focusedCell.fret === fret;
+
+    const labelParts = [`${ordinal(stringNumber)} string`, fret === 0 ? 'open' : `fret ${fret}`];
+    if (isOpen && isMutedString && !activeNote) {
+      labelParts.push('muted');
+    }
+    if (activeNote) {
+      labelParts.push(
+        activeNote.label,
+        activeNote.isRoot ? 'root' : `interval ${activeNote.interval}`,
+      );
+      if (activeNote.finger) {
+        labelParts.push(`finger ${activeNote.finger}`);
+      }
+    } else if (nextGhost) {
+      labelParts.push(
+        nextGhost.fret === 0
+          ? 'next chord open'
+          : `next chord finger ${nextGhost.finger ?? nextGhost.label}`,
+      );
+    }
 
     const puckVariant = activeNote
       ? activeNote.isRoot
@@ -144,37 +181,88 @@ export const ChordFretboard: React.FC<ChordFretboardProps> = ({
     return (
       <div
         key={`${stringNumber}-${fret}`}
+        ref={(el) => {
+          if (el) {
+            cellRefs.current.set(key, el);
+          } else {
+            cellRefs.current.delete(key);
+          }
+        }}
         className={['fret-cell', isOpen && 'open-fret-target', 'clickable']
           .filter(Boolean)
           .join(' ')}
         role="button"
-        tabIndex={-1}
-        aria-label={`${ordinal(stringNumber)} string, ${fret === 0 ? 'open' : `fret ${fret}`}`}
+        tabIndex={isFocused ? 0 : -1}
+        aria-label={labelParts.join(', ')}
+        onFocus={() => setFocusedCell({ stringNumber, fret })}
         onClick={() => handleFretClick(note)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
+            e.stopPropagation();
             handleFretClick(note);
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            e.stopPropagation();
+            moveFocus(stringNumber - 1, fret);
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            e.stopPropagation();
+            moveFocus(stringNumber + 1, fret);
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            e.stopPropagation();
+            moveFocus(stringNumber, fret - 1);
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            e.stopPropagation();
+            moveFocus(stringNumber, fret + 1);
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            e.stopPropagation();
+            moveFocus(stringNumber, 0);
+          } else if (e.key === 'End') {
+            e.preventDefault();
+            e.stopPropagation();
+            moveFocus(stringNumber, MAX_FRET);
           }
         }}
       >
-        {isOpen && isMutedString && !activeNote && (
-          <span
-            className="string-status-indicator muted pointer-events-none absolute"
-            aria-label={stringLabel ? `${stringLabel} muted` : undefined}
-          >
-            ×
+        {isOpen && isMutedString && !activeNote && nextGhost ? (
+          <span className="chord-dual-open-markers pointer-events-none absolute flex items-center gap-0.5">
+            <span
+              className="string-status-indicator muted compact"
+              aria-label={stringLabel ? `${stringLabel} muted` : undefined}
+            >
+              ×
+            </span>
+            <span className="chord-ghost-ring compact" aria-hidden="true">
+              ○
+            </span>
           </span>
-        )}
-        {!activeNote && showAltGhost && <span className="chord-voicing-ghost" aria-hidden="true" />}
-        {!activeNote && nextGhost && (
-          <span className="chord-ghost-ring" aria-hidden="true">
-            {nextGhost.fret === 0
-              ? '○'
-              : displayMode === 'notes'
-                ? nextGhost.label
-                : (nextGhost.finger ?? '')}
-          </span>
+        ) : (
+          <>
+            {isOpen && isMutedString && !activeNote && (
+              <span
+                className="string-status-indicator muted pointer-events-none absolute"
+                aria-label={stringLabel ? `${stringLabel} muted` : undefined}
+              >
+                ×
+              </span>
+            )}
+            {!activeNote && showAltGhost && (
+              <span className="chord-voicing-ghost" aria-hidden="true" />
+            )}
+            {!activeNote && nextGhost && (
+              <span className="chord-ghost-ring" aria-hidden="true">
+                {nextGhost.fret === 0
+                  ? '○'
+                  : effectiveDisplayMode === 'notes'
+                    ? nextGhost.label
+                    : (nextGhost.finger ?? '')}
+              </span>
+            )}
+          </>
         )}
         <div className={puckClasses.join(' ')}>{activeNote ? getPuckLabel(activeNote) : ''}</div>
       </div>
@@ -292,9 +380,7 @@ export const ChordFretboard: React.FC<ChordFretboardProps> = ({
             aria-label="Chord Display Mode"
           >
             {displayOptions.map((opt) => {
-              const active =
-                displayMode === opt.value ||
-                (subMode === 'practice' && displayMode === 'intervals' && opt.value === 'fingers');
+              const active = effectiveDisplayMode === opt.value;
               return (
                 <button
                   key={opt.value}

@@ -170,7 +170,9 @@ export const ChordsLearnPanel: React.FC<ChordsLearnPanelProps> = ({
             Available Voicings Across Neck
           </span>
           <div
-            className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5"
+            className={`grid grid-cols-2 gap-2 sm:grid-cols-3 ${
+              voicings.length >= 6 ? 'md:grid-cols-6' : 'md:grid-cols-5'
+            }`}
             role="group"
             aria-label="Available Voicings"
           >

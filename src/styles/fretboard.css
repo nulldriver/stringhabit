@@ -838,6 +838,18 @@
   opacity: 1;
 }
 
+.chord-dual-open-markers {
+  z-index: 4;
+}
+
+.string-status-indicator.muted.compact,
+.chord-ghost-ring.compact {
+  position: static;
+  width: 20px;
+  height: 20px;
+  font-size: 0.8rem;
+}
+
 /* Dialog backdrop */
 .app-dialog::backdrop {
   background: rgba(0, 0, 0, 0.65);

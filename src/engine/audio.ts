@@ -129,12 +129,20 @@ class GuitarAudioEngine {
   public pluck(
     freq: number,
     duration = 1.6,
-    options?: { readonly delaySec?: number; readonly gainScale?: number },
+    options?: {
+      readonly delaySec?: number;
+      readonly gainScale?: number;
+      readonly startTime?: number;
+    },
   ): void {
     const ctx = this.ensureContext();
     if (!ctx || !freq) return;
 
-    const now = ctx.currentTime + Math.max(0, options?.delaySec ?? 0);
+    const baseTime =
+      options?.startTime !== undefined
+        ? Math.max(ctx.currentTime, options.startTime)
+        : ctx.currentTime;
+    const now = baseTime + Math.max(0, options?.delaySec ?? 0);
     const gainScale = Math.max(0.05, Math.min(2, options?.gainScale ?? 1));
 
     const voiceGain = ctx.createGain();
@@ -232,6 +240,7 @@ class GuitarAudioEngine {
       readonly direction?: 'down' | 'up';
       readonly duration?: number;
       readonly gainMultiplier?: number;
+      readonly startTime?: number;
     },
   ): void {
     if (freqs.length === 0) return;
@@ -243,7 +252,11 @@ class GuitarAudioEngine {
     const gainScale = baseGain * (options?.gainMultiplier ?? 1);
 
     ordered.forEach((freq, idx) => {
-      this.pluck(freq, duration, { delaySec: idx * staggerSec, gainScale });
+      this.pluck(freq, duration, {
+        delaySec: idx * staggerSec,
+        gainScale,
+        startTime: options?.startTime,
+      });
     });
   }
 

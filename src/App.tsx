@@ -119,6 +119,12 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     [updatePrefs],
   );
 
+  const handleMetronomeScheduleTick = useCallback((tick: MetronomeTick) => {
+    if (activeViewRef.current === 'chords' && chordsSubModeRef.current === 'practice') {
+      chordPracticeTickRef.current?.(tick);
+    }
+  }, []);
+
   const handleMetronomeVisualTick = useCallback((tick: MetronomeTick) => {
     if (activeViewRef.current === 'practice') {
       if (practiceModeRef.current === 'free') {
@@ -126,8 +132,6 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
       } else {
         routineTickRef.current?.(tick);
       }
-    } else if (activeViewRef.current === 'chords' && chordsSubModeRef.current === 'practice') {
-      chordPracticeTickRef.current?.(tick);
     }
   }, []);
 
@@ -142,6 +146,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
           ? chordAccentBeat1
           : prefs.metroAccentBeat1,
     onBpmChange: handleBpmChange,
+    onScheduleTick: handleMetronomeScheduleTick,
     onVisualTick: handleMetronomeVisualTick,
   });
 

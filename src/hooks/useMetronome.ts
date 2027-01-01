@@ -33,6 +33,7 @@ interface UseMetronomeParams {
   readonly subdivision: SubdivisionValue;
   readonly accentBeat1: boolean;
   readonly onBpmChange: (bpm: number) => void;
+  readonly onScheduleTick?: (tick: MetronomeTick) => void;
   readonly onVisualTick?: (tick: MetronomeTick) => void;
 }
 
@@ -44,6 +45,7 @@ export function useMetronome({
   subdivision,
   accentBeat1,
   onBpmChange,
+  onScheduleTick,
   onVisualTick,
 }: UseMetronomeParams) {
   const [isRunning, setIsRunning] = useState(false);
@@ -54,6 +56,7 @@ export function useMetronome({
   const timeSigRef = useRef(timeSignature);
   const subdivRef = useRef(subdivision);
   const accentRef = useRef(accentBeat1);
+  const onScheduleTickRef = useRef(onScheduleTick);
   const onVisualTickRef = useRef(onVisualTick);
 
   const nextStepTimeRef = useRef(0);
@@ -68,6 +71,7 @@ export function useMetronome({
   timeSigRef.current = timeSignature;
   subdivRef.current = subdivision;
   accentRef.current = accentBeat1;
+  onScheduleTickRef.current = onScheduleTick;
   onVisualTickRef.current = onVisualTick;
 
   const stopLoops = useCallback(() => {
@@ -102,14 +106,17 @@ export function useMetronome({
 
     guitarAudio.scheduleMetronomeClick(when, accentLevel);
 
-    visualQueueRef.current.push({
+    const event: MetronomeTick = {
       time: when,
       beatIndex,
       isSubdivision: isSub,
       subIndex,
       beatsPerBar: beats,
       stepInBar: stepIndex,
-    });
+    };
+
+    onScheduleTickRef.current?.(event);
+    visualQueueRef.current.push(event);
   }, []);
 
   const start = useCallback(() => {

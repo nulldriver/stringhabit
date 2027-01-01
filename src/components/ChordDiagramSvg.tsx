@@ -24,12 +24,17 @@ export const ChordDiagramSvg: React.FC<ChordDiagramSvgProps> = ({
   ariaLabel,
 }) => {
   const cfg = SIZE_CONFIG[size];
-  const leftPad = size === 'lg' ? 28 : size === 'md' ? 16 : 11;
+  const showNut = voicing.baseFret === 1;
+  const extraLeft =
+    !showNut && voicing.baseFret >= 10 ? (size === 'lg' ? 12 : size === 'md' ? 7 : 6) : 0;
+  const baseLeftPad = size === 'lg' ? 28 : size === 'md' ? 16 : 11;
+  const leftPad = baseLeftPad + extraLeft;
   const rightPad = size === 'lg' ? 20 : size === 'md' ? 12 : 9;
   const topPad = size === 'lg' ? 32 : size === 'md' ? 22 : 16;
   const bottomPad = size === 'lg' ? 16 : size === 'md' ? 10 : 8;
 
-  const gridW = cfg.width - leftPad - rightPad;
+  const svgWidth = cfg.width + extraLeft;
+  const gridW = cfg.width - baseLeftPad - rightPad;
   const gridH = cfg.height - topPad - bottomPad;
   const span = Math.max(4, voicing.maxFret - voicing.baseFret + 1);
   const fretCount = Math.min(5, span);
@@ -37,7 +42,6 @@ export const ChordDiagramSvg: React.FC<ChordDiagramSvgProps> = ({
   const stringX = (idx: number) => leftPad + (idx / 5) * gridW;
   const fretY = (row: number) => topPad + (row / fretCount) * gridH;
 
-  const showNut = voicing.baseFret === 1;
   const noteByString = new Map(voicing.notes.map((n) => [n.stringNumber, n]));
 
   const getDotText = (stringNumber: number, finger: number | null): string => {
@@ -75,8 +79,8 @@ export const ChordDiagramSvg: React.FC<ChordDiagramSvgProps> = ({
 
   return (
     <svg
-      viewBox={`0 0 ${cfg.width} ${cfg.height}`}
-      width={cfg.width}
+      viewBox={`0 0 ${svgWidth} ${cfg.height}`}
+      width={svgWidth}
       height={cfg.height}
       role="img"
       aria-label={ariaLabel ?? `${voicing.name} chord diagram`}

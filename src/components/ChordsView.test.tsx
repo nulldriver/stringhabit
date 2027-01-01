@@ -156,4 +156,38 @@ describe('ChordsView', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Use Drill' }));
     expect(props.onSaveCustomProgression).toHaveBeenCalledTimes(1);
   });
+
+  it('shows End of Progression and hides Next badge on final chord when loop is off', () => {
+    const practiceChords = buildProgressionChords(
+      'two-chord-switch',
+      7,
+      'sharp',
+      DEFAULT_CUSTOM_PROGRESSION,
+    );
+    const props = makeProps({
+      subMode: 'practice',
+      loopEnabled: false,
+      practiceChords,
+      currentPracticeChord: practiceChords[1],
+      nextPracticeChord: null,
+      practiceState: {
+        phase: 'playing',
+        chordIndex: 1,
+        barInChord: 1,
+        beatInChord: 0,
+        beatsRemainingInChord: 8,
+        loopCount: 1,
+        changesCount: 1,
+        countInBeat: 0,
+        strumSeq: 1,
+      },
+    });
+    render(<ChordsView {...props} />);
+
+    expect(screen.getByText('End of Progression')).toBeTruthy();
+    expect(screen.getByText('Finish')).toBeTruthy();
+    expect(screen.getByText('Done')).toBeTruthy();
+    expect(screen.queryByRole('img', { name: /^Next chord/ })).toBeNull();
+    expect(screen.queryByText('Next')).toBeNull();
+  });
 });

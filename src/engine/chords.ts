@@ -182,7 +182,9 @@ function normalizePc(pc: number): number {
 }
 
 export function isChordQualityId(value: unknown): value is ChordQualityId {
-  return typeof value === 'string' && value in CHORD_QUALITY_MAP;
+  return (
+    typeof value === 'string' && Object.prototype.hasOwnProperty.call(CHORD_QUALITY_MAP, value)
+  );
 }
 
 export function getChordAccidentalStyle(
@@ -218,6 +220,51 @@ export function formatChordFullName(
   return `${formatPitchClass(pc, acc)} ${CHORD_QUALITY_MAP[quality].fullNameSuffix}`;
 }
 
+const NATURAL_LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
+const NATURAL_PCS = [0, 2, 4, 5, 7, 9, 11] as const;
+
+const DEGREE_LETTER_OFFSETS: Readonly<Record<string, number>> = {
+  R: 0,
+  '2': 1,
+  '9': 1,
+  '♭3': 2,
+  '3': 2,
+  '4': 3,
+  '♭5': 4,
+  '5': 4,
+  '♭7': 6,
+  '7': 6,
+};
+
+function spellChordTone(
+  rootPc: number,
+  semitones: number,
+  degreeLabel: string,
+  accidentalStyle: AccidentalStyle,
+): string {
+  const offset = DEGREE_LETTER_OFFSETS[degreeLabel];
+  const tonePc = normalizePc(rootPc + semitones);
+  if (offset === undefined) {
+    return formatPitchClass(tonePc, accidentalStyle);
+  }
+  const rootName = formatPitchClass(normalizePc(rootPc), accidentalStyle);
+  const rootLetterIdx = NATURAL_LETTERS.indexOf(rootName[0] as (typeof NATURAL_LETTERS)[number]);
+  if (rootLetterIdx < 0) {
+    return formatPitchClass(tonePc, accidentalStyle);
+  }
+  const targetLetterIdx = (rootLetterIdx + offset) % 7;
+  const letter = NATURAL_LETTERS[targetLetterIdx];
+  const naturalPc = NATURAL_PCS[targetLetterIdx];
+  let diff = tonePc - naturalPc;
+  if (diff > 6) diff -= 12;
+  if (diff < -6) diff += 12;
+
+  if (diff === 0) return letter;
+  if (diff === 1) return `${letter}♯`;
+  if (diff === -1) return `${letter}♭`;
+  return formatPitchClass(tonePc, accidentalStyle);
+}
+
 export function getChordFormula(
   rootPc: number,
   quality: ChordQualityId,
@@ -231,10 +278,11 @@ export function getChordFormula(
     const tonePc = (pc + semitones) % 12;
     const octaveMidi = 60 + pc + semitones;
     const freq = 440 * Math.pow(2, (octaveMidi - 69) / 12);
+    const degree = meta.degreeLabels[idx];
     return {
-      degree: meta.degreeLabels[idx],
+      degree,
       pc: tonePc,
-      noteName: formatPitchClass(tonePc, acc),
+      noteName: spellChordTone(pc, semitones, degree, acc),
       freq,
       isRoot: semitones === 0,
     };
@@ -721,7 +769,7 @@ function buildVoicingObject(
       interval,
       isRoot: semi === 0,
       finger: fingers[i] ?? null,
-      label: formatPitchClass(note.pc, accidentalStyle),
+      label: spellChordTone(rootPc, semi, interval, accidentalStyle),
     });
   }
 
@@ -850,7 +898,7 @@ export function getChordVoicings(
     );
   }
 
-  return [...voicings, ...movableCandidates].slice(0, 5);
+  return [...voicings, ...movableCandidates];
 }
 
 /* ================= PROGRESSIONS & TEMPO RAMP ================= */
@@ -1074,7 +1122,7 @@ export function sanitizeCustomProgression(raw: unknown): CustomChordSlot[] {
     const quality: ChordQualityId = isChordQualityId(obj.quality) ? obj.quality : 'major';
     const voicingIndex =
       typeof obj.voicingIndex === 'number' && Number.isInteger(obj.voicingIndex)
-        ? Math.max(0, Math.min(4, obj.voicingIndex))
+        ? Math.max(0, Math.min(5, obj.voicingIndex))
         : 0;
     const id = typeof obj.id === 'string' && obj.id.trim() ? obj.id : `slot-${idx + 1}`;
     valid.push({ id, rootPc, quality, voicingIndex });
