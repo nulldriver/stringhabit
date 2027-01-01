@@ -19,11 +19,11 @@ Take the current local changes from "reviewed locally" to "PR clean and ready fo
 2. Update `CHANGELOG.md` if the change is user-facing (skip for pure internal chores).
 3. Run local checks, and fix failures before continuing:
    `npm run lint && npm run format:check && npm run typecheck && npm test && npm run build`
-4. Commit with a Conventional Commit message, then `git push -u origin <branch>`.
+4. If there are pending changes, commit with a Conventional Commit message (skip the commit when the working tree is clean). Then `git push -u origin <branch>`, which also publishes any unpushed commits.
 
 ## Phase 2 — Open the PR
 
-Create the PR against `main` with `op plugin run -- gh pr create`, filling in `.github/PULL_REQUEST_TEMPLATE.md` (summary, type of change, checklist ticked only for checks you actually ran; note that screenshots are needed for UI changes if you can't provide them). Record the PR number.
+First look for an open PR for this branch (`op plugin run -- gh pr list --head <branch> --state open --json number`). If one exists, reuse it and go to Phase 3. Otherwise create the PR against `main` with `op plugin run -- gh pr create`, filling in `.github/PULL_REQUEST_TEMPLATE.md` (summary, type of change, checklist ticked only for checks you actually ran; note that screenshots are needed for UI changes if you can't provide them). Record the PR number. Copilot review normally starts automatically; if no Copilot review has started after ~2 minutes, request one with `op plugin run -- gh pr edit <pr> --add-reviewer @copilot`. If that fails, report that review couldn't be requested.
 
 ## Phase 3 — Review loop (max 5 rounds)
 
@@ -56,13 +56,16 @@ Verify the suggestion against the actual code before deciding. Copilot can be wr
 
 ### 3d. Respond
 
-- Reply on every **Fix** and **Decline** thread with a one-line reason (for Fix, reference the fixing commit). Resolve those threads via the `resolveReviewThread` GraphQL mutation.
+- Reply on every **Decline** thread with a one-line reason and resolve it via the `resolveReviewThread` GraphQL mutation.
+- Make the code changes for **Fix** threads, but do **not** reply to or resolve them yet (see 3e).
 - Do not resolve **Escalate** or **Informative** threads.
 - CI failures not tied to a review comment: diagnose and fix if clearly caused by this change.
 
 ### 3e. Push
 
-If any code changed: run the local checks from Phase 1 step 3, make a Conventional Commit (`fix(<scope>): address review feedback`), push, and start the next round. If nothing changed and no Fix items remain, exit the loop.
+If any code changed: run the local checks from Phase 1 step 3, make a Conventional Commit (`fix(<scope>): address review feedback`), and push. Only after the push succeeds, reply on each **Fix** thread referencing the pushed commit and resolve it. If Copilot hasn't started reviewing the new SHA after ~2 minutes, request a review as in Phase 2. Then start the next round.
+
+If nothing changed and no Fix items remain, exit the loop. Exit as **Clean** only if CI is green; otherwise hand off as **CI-blocked** (CI failed and can't safely be fixed).
 
 ## Stop conditions
 
@@ -72,6 +75,7 @@ Stop the loop and go to Hand-off when any of these occurs:
 - **Round cap:** 5 rounds completed.
 - **Recurrence:** a comment reappears (same file and concern) after it was fixed.
 - **CI stuck:** CI fails twice for the same cause.
+- **CI-blocked:** CI failed and the failure can't safely be fixed by the agent.
 - **Timeout:** the wait in 3a exceeded 25 minutes.
 
 ## Phase 4 — Hand-off
