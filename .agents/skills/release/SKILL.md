@@ -48,7 +48,7 @@ Base it on the current `package.json` version. Show the reasoning, then use `ask
 
 ### 1d. Ship the PR
 
-Follow the **ship-pr** skill from Phase 2 onward (push, open the PR against `main`, Copilot and CI review loop). Mention in the PR body that merging does not publish; tagging does. Never merge.
+First push the branch (`git push -u origin chore/release-vX.Y.Z`), since ship-pr's initial push is in its Phase 1 and is skipped here. Then follow the **ship-pr** skill from Phase 2 onward (open the PR against `main`, Copilot and CI review loop). Mention in the PR body that merging does not publish; tagging does. Never merge.
 
 End Stage 1 by telling the user: the PR URL, and "after you merge, invoke the release skill again to tag and publish vX.Y.Z".
 
@@ -75,11 +75,11 @@ If the push fails, report it. Don't retry with force.
 
 ### 2c. Verify (bounded, ~15 minutes, poll 30s)
 
-1. The "Create GitHub Release" run for the tag succeeds (`op plugin run -- gh run list --workflow release.yml --limit 3`, then `gh run view <id>`).
+1. The "Create GitHub Release" run for the tag succeeds (`op plugin run -- gh run list --workflow release.yml --limit 3`, then `op plugin run -- gh run view <id>`).
 2. The nested Pages deploy job succeeds (production updates only for stable tags).
 3. `op plugin run -- gh release view vX.Y.Z` shows the notes from the changelog (not auto-generated).
 
-On failure, show `gh run view <id> --log-failed` and stop. Suggest the fix and don't retag. Recovery options are re-running the workflow or `workflow_dispatch` with the existing tag. Ask the user first.
+On failure, show `op plugin run -- gh run view <id> --log-failed` and stop. Suggest the fix and don't retag. Recovery options are re-running the workflow or `workflow_dispatch` with the existing tag. Ask the user first.
 
 ### 2d. Report
 
