@@ -25,7 +25,7 @@ Pick the stage from state: if `package.json` on up-to-date `origin/main` already
 
 1. `git fetch origin --tags`. Working tree must be clean and based on up-to-date `origin/main`. Otherwise stop.
 2. `## [Unreleased]` in `CHANGELOG.md` must have entries. If empty, stop ("nothing to release").
-3. CI on `main` is green (`op plugin run -- gh run list --branch main --limit 5`). Otherwise stop.
+3. CI on the exact `origin/main` commit is green: `op plugin run -- gh run list --branch main --commit $(git rev-parse origin/main) --json name,status,conclusion`. Every run must be `completed` with `success`. If a run is still in progress, wait; if none exist or any failed, stop.
 
 ### 1b. Choose the version
 
@@ -35,11 +35,11 @@ Propose a SemVer bump from the `[Unreleased]` categories:
 - `Added` → **minor**
 - only `Fixed`, `Changed`, `Security`, `Deprecated` → **patch**
 
-Base it on the current `package.json` version. Show the reasoning, then use `ask_question` to confirm or override (recommended option first). Confirm the tag `vX.Y.Z` doesn't already exist locally or on the remote. Stable versions only. Prereleases are out of scope.
+Base it on the current `package.json` version. Show the reasoning, then use `ask_question` to confirm or override (recommended option first). Validate that the chosen version is stable SemVer (`X.Y.Z`, no prerelease suffix) and strictly greater than the current `package.json` version, and that tag `vX.Y.Z` doesn't already exist locally or on the remote. Re-ask on any violation. Prereleases are out of scope.
 
 ### 1c. Make the changes
 
-1. `git switch -c chore/release-vX.Y.Z` from `main`.
+1. `git switch main && git merge --ff-only origin/main && git switch -c chore/release-vX.Y.Z`.
 2. `npm version X.Y.Z --no-git-tag-version` (updates `package.json` and `package-lock.json`).
 3. `CHANGELOG.md`: leave an empty `## [Unreleased]` heading, and insert `## [X.Y.Z] - YYYY-MM-DD` (today's date) above the former unreleased entries. Update the bottom links: `[unreleased]` → `compare/vX.Y.Z...HEAD`, and add `[X.Y.Z]: .../compare/v<previous>...vX.Y.Z`. The heading must match `## [X.Y.Z]` exactly, because release.yml extracts notes by it.
 4. Run local checks and fix failures:
@@ -58,7 +58,7 @@ End Stage 1 by telling the user: the PR URL, and "after you merge, invoke the re
 
 1. `git fetch origin --tags`, then switch to `main` and fast-forward to `origin/main`. Tree must be clean.
 2. Read X.Y.Z from `package.json`. It must match a `## [X.Y.Z]` heading in `CHANGELOG.md` with non-empty notes, and tag `vX.Y.Z` must not exist locally or remotely. The release PR must be merged.
-3. CI on the `main` HEAD commit is green.
+3. CI on the `main` HEAD commit is green (same commit-filtered check as Stage 1a: all runs `completed` with `success`).
 
 Any failure: stop and report.
 
@@ -75,7 +75,7 @@ If the push fails, report it. Don't retry with force.
 
 ### 2c. Verify (bounded, ~15 minutes, poll 30s)
 
-1. The "Create GitHub Release" run for the tag succeeds (`op plugin run -- gh run list --workflow release.yml --limit 3`, then `op plugin run -- gh run view <id>`).
+1. The "Create GitHub Release" run for the tag succeeds (find it with `op plugin run -- gh run list --workflow release.yml --event push --branch vX.Y.Z --json databaseId,headSha,status,conclusion`, and require `headSha` to equal `git rev-parse vX.Y.Z^{commit}`; then `op plugin run -- gh run view <id>`).
 2. The nested Pages deploy job succeeds (production updates only for stable tags).
 3. `op plugin run -- gh release view vX.Y.Z` shows the notes from the changelog (not auto-generated).
 
