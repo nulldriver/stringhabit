@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Styled open root string indicators on the **Chords** fretboard to match the translucent ring style of open non-root indicators with amber root coloring.
+
 ## [2.6.0] - 2027-01-01
 
 ### Added

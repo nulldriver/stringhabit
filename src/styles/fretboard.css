@@ -783,6 +783,14 @@
   z-index: 5;
 }
 
+.note-puck.chord-open.chord-root {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  border: 2px solid #fbbf24;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+  z-index: 6;
+}
+
 .chord-ghost-ring {
   position: absolute;
   width: 24px;
