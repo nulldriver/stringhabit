@@ -9,7 +9,7 @@ Take the current local changes from "reviewed locally" to "PR clean and ready fo
 
 ## Ground rules
 
-- **`gh` auth:** always run `op plugin run -- gh ...` (never bare `gh`, never `gh auth login`). It needs network and 1Password IPC, so run it outside the sandbox.
+- **`gh` auth:** run `gh ...` directly (it authenticates from the macOS Keychain, no 1Password required). It needs network, so run it outside the sandbox. If `gh auth status` fails, stop and ask the user to run `gh auth login`. `git push` uses the SSH remote.
 - Follow `AGENTS.md`: branch naming (`<type>/<short-kebab-description>`, branched from `main`), Conventional Commits, and `CHANGELOG.md` under `## [Unreleased]` for user-facing changes.
 - Never force-push, never skip hooks, never bypass failing checks.
 
@@ -23,7 +23,7 @@ Take the current local changes from "reviewed locally" to "PR clean and ready fo
 
 ## Phase 2 — Open the PR
 
-First look for an open PR for this branch (`op plugin run -- gh pr list --head <branch> --state open --json number`). If one exists, reuse it. Otherwise create the PR against `main` with `op plugin run -- gh pr create`, filling in `.github/PULL_REQUEST_TEMPLATE.md` (summary, type of change, checklist ticked only for checks you actually ran; note that screenshots are needed for UI changes if you can't provide them). Record the PR number (new or reused). Copilot review normally starts automatically; whether the PR is new or reused, if no Copilot review of the current head SHA has started after ~2 minutes, request one with `op plugin run -- gh pr edit <pr> --add-reviewer @copilot`. If that fails, report that review couldn't be requested.
+First look for an open PR for this branch (`gh pr list --head <branch> --state open --json number`). If one exists, reuse it. Otherwise create the PR against `main` with `gh pr create`, filling in `.github/PULL_REQUEST_TEMPLATE.md` (summary, type of change, checklist ticked only for checks you actually ran; note that screenshots are needed for UI changes if you can't provide them). Record the PR number (new or reused). Copilot review normally starts automatically; whether the PR is new or reused, if no Copilot review of the current head SHA has started after ~2 minutes, request one with `gh pr edit <pr> --add-reviewer @copilot`. If that fails, report that review couldn't be requested.
 
 ## Phase 3 — Review loop (max 5 rounds)
 
@@ -33,15 +33,15 @@ Each round:
 
 Poll every 30s for the first 10 minutes, then every 60s, up to a **25 minute** maximum (based on PR history: Copilot median ≈3.5 min, p90 ≈9 min, with rare 14–44 min outliers), until **both** are true for the **current head SHA**:
 
-- CI checks have finished (`op plugin run -- gh pr checks <pr>`).
-- Copilot has reviewed that SHA. Compare the `commit_id` of Copilot's latest review (`op plugin run -- gh api --paginate repos/{owner}/{repo}/pulls/<pr>/reviews` (paginate so the latest review isn't missed)) to `git rev-parse HEAD`. A review on an older SHA is stale; keep waiting.
+- CI checks have finished (`gh pr checks <pr>`).
+- Copilot has reviewed that SHA. Compare the `commit_id` of Copilot's latest review (`gh api --paginate repos/{owner}/{repo}/pulls/<pr>/reviews` (paginate so the latest review isn't missed)) to `git rev-parse HEAD`. A review on an older SHA is stale; keep waiting.
 
 If the 25 minute maximum is hit, **stop and report** (see Stop conditions).
 
 ### 3b. Collect
 
-- Unresolved review threads: `op plugin run -- gh api graphql` querying `pullRequest.reviewThreads` (`isResolved`, `isOutdated`, `path`, `line`, comments). Paginate with `first: 100` and `pageInfo { hasNextPage endCursor }`, following `after: <endCursor>` until `hasNextPage` is false, so no thread is missed. Only handle unresolved threads.
-- Failing CI logs: `op plugin run -- gh run view <run-id> --log-failed`.
+- Unresolved review threads: `gh api graphql` querying `pullRequest.reviewThreads` (`isResolved`, `isOutdated`, `path`, `line`, comments). Paginate with `first: 100` and `pageInfo { hasNextPage endCursor }`, following `after: <endCursor>` until `hasNextPage` is false, so no thread is missed. Only handle unresolved threads.
+- Failing CI logs: `gh run view <run-id> --log-failed`.
 
 ### 3c. Triage each thread
 
@@ -80,7 +80,7 @@ Stop the loop and go to Hand-off when any of these occurs:
 
 ## Phase 4 — Hand-off
 
-Post a concise summary comment on the PR (`op plugin run -- gh pr comment`) and give the same to the user:
+Post a concise summary comment on the PR (`gh pr comment`) and give the same to the user:
 
 - **Status:** clean, or why it stopped (which stop condition).
 - **Fixed:** comments addressed, with commit references.
@@ -88,6 +88,6 @@ Post a concise summary comment on the PR (`op plugin run -- gh pr comment`) and 
 - **Needs your decision:** escalated and informative comments, with links.
 - **CI:** final check status.
 - **Changelog:** updated or intentionally skipped.
-- **Preview:** include the GitHub Pages branch preview (`/branches/<slug>/`, branch name sanitized into the slug) only if the Pages workflow's `publish` job concluded `success` (not `skipped`) for the latest SHA (check with `op plugin run -- gh pr checks <pr>`). A successful workflow isn't enough, since `publish` is skipped when deployment is disabled. Otherwise omit this line or say no preview was deployed.
+- **Preview:** include the GitHub Pages branch preview (`/branches/<slug>/`, branch name sanitized into the slug) only if the Pages workflow's `publish` job concluded `success` (not `skipped`) for the latest SHA (check with `gh pr checks <pr>`). A successful workflow isn't enough, since `publish` is skipped when deployment is disabled. Otherwise omit this line or say no preview was deployed.
 
 Then stop. The user merges.
