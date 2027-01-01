@@ -205,4 +205,47 @@ describe('ChordFretboard', () => {
     fireEvent.keyDown(string2Open, { key: ' ' });
     expect(parentKeyDown).not.toHaveBeenCalled();
   });
+
+  it('styles open root strings with both chord-open and chord-root classes', () => {
+    const eOpen = getChordVoicings(4, 'major')[0]; // [0, 2, 2, 1, 0, 0]
+
+    render(
+      <ChordFretboard
+        subMode="learn"
+        voicing={eOpen}
+        displayMode="fingers"
+        peekAllVoicings={false}
+        previewNextShape={false}
+        showFretNumbers={true}
+        onChangeDisplayMode={vi.fn()}
+        onTogglePeekAllVoicings={vi.fn()}
+        onTogglePreviewNextShape={vi.fn()}
+        onToggleShowFretNumbers={vi.fn()}
+      />,
+    );
+
+    const lowEOpenPuck = screen
+      .getByRole('button', { name: '6th string, open, E, root' })
+      .querySelector('.note-puck');
+    expect(lowEOpenPuck?.classList.contains('chord-open')).toBe(true);
+    expect(lowEOpenPuck?.classList.contains('chord-root')).toBe(true);
+
+    const highEOpenPuck = screen
+      .getByRole('button', { name: '1st string, open, E, root' })
+      .querySelector('.note-puck');
+    expect(highEOpenPuck?.classList.contains('chord-open')).toBe(true);
+    expect(highEOpenPuck?.classList.contains('chord-root')).toBe(true);
+
+    const bOpenPuck = screen
+      .getByRole('button', { name: '2nd string, open, B, interval 5' })
+      .querySelector('.note-puck');
+    expect(bOpenPuck?.classList.contains('chord-open')).toBe(true);
+    expect(bOpenPuck?.classList.contains('chord-root')).toBe(false);
+
+    const dFret2Puck = screen
+      .getByRole('button', { name: '4th string, fret 2, E, root, finger 3' })
+      .querySelector('.note-puck');
+    expect(dFret2Puck?.classList.contains('chord-root')).toBe(true);
+    expect(dFret2Puck?.classList.contains('chord-open')).toBe(false);
+  });
 });

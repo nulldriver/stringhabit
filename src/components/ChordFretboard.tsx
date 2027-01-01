@@ -169,14 +169,14 @@ export const ChordFretboard: React.FC<ChordFretboardProps> = ({
       );
     }
 
-    const puckVariant = activeNote
-      ? activeNote.isRoot
-        ? 'chord-root'
-        : fret === 0
-          ? 'chord-open'
-          : 'chord-tone'
-      : '';
-    const puckClasses = activeNote ? ['note-puck', 'visible', puckVariant] : ['note-puck'];
+    const puckVariants = activeNote
+      ? fret === 0
+        ? activeNote.isRoot
+          ? ['chord-open', 'chord-root']
+          : ['chord-open']
+        : [activeNote.isRoot ? 'chord-root' : 'chord-tone']
+      : [];
+    const puckClasses = activeNote ? ['note-puck', 'visible', ...puckVariants] : ['note-puck'];
 
     return (
       <div
