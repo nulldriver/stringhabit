@@ -94,4 +94,56 @@ describe('ScaleFretboard', () => {
 
     window.removeEventListener('keydown', windowKeySpy);
   });
+
+  it('restarts pluck animation only on the most recently sounded string', () => {
+    const { container, rerender } = render(
+      <ScaleFretboard
+        position={aMinPentPos1}
+        fullNeckNotes={aMinPentFullNeck}
+        displayMode="notes"
+        showFullNeck={false}
+        showFretNumbers={false}
+        pluckedStringNumber={null}
+        pluckSeq={0}
+        onChangeDisplayMode={vi.fn()}
+        onToggleShowFullNeck={vi.fn()}
+        onToggleShowFretNumbers={vi.fn()}
+      />,
+    );
+
+    // Manually pluck string 6 (index 5 in top-to-bottom order)
+    fireEvent.click(screen.getByLabelText(/6th string, fret 5/));
+    let rows = container.querySelectorAll('.string-row');
+    expect(rows[5].classList.contains('plucked')).toBe(true);
+    expect(rows[4].classList.contains('plucked')).toBe(false);
+    const wire6Before = rows[5].querySelector('.string-wire');
+
+    // Preview playback sounds string 5 -> only string 5 should animate; string 6 must not remount
+    rerender(
+      <ScaleFretboard
+        position={aMinPentPos1}
+        fullNeckNotes={aMinPentFullNeck}
+        displayMode="notes"
+        showFullNeck={false}
+        showFretNumbers={false}
+        pluckedStringNumber={5}
+        pluckSeq={1}
+        onChangeDisplayMode={vi.fn()}
+        onToggleShowFullNeck={vi.fn()}
+        onToggleShowFretNumbers={vi.fn()}
+      />,
+    );
+    rows = container.querySelectorAll('.string-row');
+    expect(rows[4].classList.contains('plucked')).toBe(true);
+    expect(rows[5].classList.contains('plucked')).toBe(false);
+    expect(rows[5].querySelector('.string-wire')).toBe(wire6Before);
+    const wire5Before = rows[4].querySelector('.string-wire');
+
+    // Manual pluck on string 6 again -> only string 6 animates; string 5 must not remount
+    fireEvent.click(screen.getByLabelText(/6th string, fret 5/));
+    rows = container.querySelectorAll('.string-row');
+    expect(rows[5].classList.contains('plucked')).toBe(true);
+    expect(rows[4].classList.contains('plucked')).toBe(false);
+    expect(rows[4].querySelector('.string-wire')).toBe(wire5Before);
+  });
 });

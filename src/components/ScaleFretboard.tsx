@@ -57,10 +57,27 @@ export const ScaleFretboard: React.FC<ScaleFretboardProps> = ({
   const fretNumbers = useMemo(() => Array.from({ length: maxFret }, (_, i) => i + 1), [maxFret]);
   const gridTemplateColumns = useMemo(() => buildGridTemplate(maxFret), [maxFret]);
 
-  const [localPluck, setLocalPluck] = useState<{ stringNumber: number | null; seq: number }>({
-    stringNumber: null,
-    seq: 0,
+  const [pluckState, setPluckState] = useState<{
+    readonly lastString: number | null;
+    readonly counts: Readonly<Record<number, number>>;
+    readonly seenPreviewSeq: number;
+  }>({
+    lastString: null,
+    counts: {},
+    seenPreviewSeq: pluckSeq,
   });
+  if (pluckSeq > pluckState.seenPreviewSeq && pluckedStringNumber !== null) {
+    setPluckState({
+      lastString: pluckedStringNumber,
+      counts: {
+        ...pluckState.counts,
+        [pluckedStringNumber]: (pluckState.counts[pluckedStringNumber] ?? 0) + 1,
+      },
+      seenPreviewSeq: pluckSeq,
+    });
+  } else if (pluckSeq < pluckState.seenPreviewSeq) {
+    setPluckState((prev) => ({ ...prev, seenPreviewSeq: pluckSeq }));
+  }
   const [focusedCell, setFocusedCell] = useState<{ stringNumber: number; fret: number }>({
     stringNumber: 1,
     fret: 0,
@@ -111,7 +128,14 @@ export const ScaleFretboard: React.FC<ScaleFretboardProps> = ({
   const handleFretClick = (note: FretNote) => {
     guitarAudio.pluck(note.freq, 1.3);
     setFocusedCell({ stringNumber: note.stringNumber, fret: note.fret });
-    setLocalPluck((prev) => ({ stringNumber: note.stringNumber, seq: prev.seq + 1 }));
+    setPluckState((prev) => ({
+      lastString: note.stringNumber,
+      counts: {
+        ...prev.counts,
+        [note.stringNumber]: (prev.counts[note.stringNumber] ?? 0) + 1,
+      },
+      seenPreviewSeq: pluckSeq,
+    }));
   };
 
   const moveFocus = (stringNumber: number, fret: number) => {
@@ -285,10 +309,9 @@ export const ScaleFretboard: React.FC<ScaleFretboardProps> = ({
                 const isFocused = previewNote
                   ? previewNote.stringNumber === str.number
                   : activeStringsSet.has(str.number);
-                const isPlucked =
-                  (pluckedStringNumber === str.number && pluckSeq > 0) ||
-                  (localPluck.stringNumber === str.number && localPluck.seq > 0);
-                const pluckKey = `${str.id}-wire-${localPluck.seq}-${pluckSeq}`;
+                const stringPluckCount = pluckState.counts[str.number] ?? 0;
+                const isPlucked = pluckState.lastString === str.number && stringPluckCount > 0;
+                const pluckKey = `${str.id}-wire-${stringPluckCount}`;
 
                 return (
                   <div

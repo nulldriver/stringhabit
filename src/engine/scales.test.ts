@@ -75,8 +75,52 @@ describe('scales engine', () => {
     expect(bluesFormula).toHaveLength(6);
     expect(bluesFormula.map((t) => t.degree)).toEqual(['R', '♭3', '4', '♭5', '5', '♭7']);
     expect(bluesFormula[0].isRoot).toBe(true);
-    expect(bluesFormula[3].noteName).toBe('D♯');
+    expect(bluesFormula[3].noteName).toBe('E♭');
     expect(bluesFormula[0].freq).toBeGreaterThan(0);
+
+    // D Harmonic Minor requires both Bb and C# (not Db)
+    const dHarmFormula = getScaleFormula(2, 'harmonic-minor');
+    expect(dHarmFormula.map((t) => t.noteName)).toEqual(['D', 'E', 'F', 'G', 'A', 'B♭', 'C♯']);
+
+    const dHarmPos1Labels = new Set(
+      getScalePositions(2, 'harmonic-minor')[0].notes.map((n) => n.label),
+    );
+    expect(dHarmPos1Labels.has('B♭')).toBe(true);
+    expect(dHarmPos1Labels.has('C♯')).toBe(true);
+    expect(dHarmPos1Labels.has('D♭')).toBe(false);
+
+    const dHarmNeckLabels = new Set(
+      getFullNeckScaleNotes(2, 'harmonic-minor', 15).map((n) => n.label),
+    );
+    expect(dHarmNeckLabels.has('B♭')).toBe(true);
+    expect(dHarmNeckLabels.has('C♯')).toBe(true);
+    expect(dHarmNeckLabels.has('D♭')).toBe(false);
+  });
+
+  it('assigns strictly increasing finger numbers per string across all wide-span positions', () => {
+    for (const meta of SCALE_TYPES) {
+      for (let rootPc = 0; rootPc < 12; rootPc++) {
+        for (const pos of getScalePositions(rootPc, meta.id)) {
+          const byString = new Map<number, number[]>();
+          for (const note of pos.notes) {
+            if (note.finger === null) continue;
+            const list = byString.get(note.stringNumber) ?? [];
+            list.push(note.finger);
+            byString.set(note.stringNumber, list);
+          }
+          for (const fingers of byString.values()) {
+            for (let i = 1; i < fingers.length; i++) {
+              expect(fingers[i]).toBeGreaterThan(fingers[i - 1]);
+            }
+          }
+        }
+      }
+    }
+
+    // Specific regression check: C Major Pos 2 low-E frets 10-12-13 should not duplicate pinky
+    const cMajorPos2 = getScalePositions(0, 'major')[1];
+    const lowEFingers = cMajorPos2.notes.filter((n) => n.stringNumber === 6).map((n) => n.finger);
+    expect(lowEFingers).toEqual([1, 3, 4]);
   });
 
   it('returns full-neck scale notes containing only valid intervals', () => {

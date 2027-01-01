@@ -9,6 +9,7 @@ import {
   type AccidentalStyle,
   type FretNote,
 } from './theory';
+import { spellScaleNote, type ScaleTypeId } from './scales';
 
 export type PatternCategory =
   | 'spider'
@@ -495,6 +496,11 @@ function applyScaleSequence(
   return out;
 }
 
+function toScaleTypeId(category: Exclude<PatternCategory, 'spider'>): ScaleTypeId {
+  if (category === 'major-caged' || category === 'major-3nps') return 'major';
+  return category;
+}
+
 function buildScaleNotes(
   category: Exclude<PatternCategory, 'spider'>,
   rootPc: number,
@@ -506,6 +512,7 @@ function buildScaleNotes(
   const normalizedRoot = normalizePc(rootPc);
   const rootFret = getRootFretOnLowE(normalizedRoot, SCALE_ALLOWS_OPEN_ROOT[category]);
   const offsetsByString = SCALE_SHAPE_OFFSETS[category];
+  const scaleTypeId = toScaleTypeId(category);
   const baseNotes: PatternNote[] = [];
 
   for (let i = 0; i < STRINGS_LOW_TO_HIGH.length; i++) {
@@ -519,7 +526,7 @@ function buildScaleNotes(
       baseNotes.push({
         ...note,
         isRoot: note.pc === normalizedRoot,
-        label: formatPitchClass(note.pc, accidentalStyle),
+        label: spellScaleNote(normalizedRoot, scaleTypeId, note.pc, accidentalStyle),
       });
     }
   }

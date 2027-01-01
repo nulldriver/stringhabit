@@ -325,9 +325,70 @@ const HARMONIC_MINOR_POSITIONS: readonly RawPositionOffsets[] = [
 ];
 
 const STRING_SEMITONE_FROM_LOW_E: readonly number[] = [0, 5, 10, 15, 19, 24];
+const NATURAL_LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
+const NATURAL_PCS = [0, 2, 4, 5, 7, 9, 11] as const;
+
+const DEGREE_LETTER_OFFSETS: Readonly<Record<string, number>> = {
+  R: 0,
+  '2': 1,
+  '♭3': 2,
+  '3': 2,
+  '4': 3,
+  '♭5': 4,
+  '5': 4,
+  '♭6': 5,
+  '6': 5,
+  '♭7': 6,
+  '7': 6,
+};
 
 function normalizePc(pc: number): number {
   return ((Math.round(pc) % 12) + 12) % 12;
+}
+
+export function spellScaleDegree(
+  rootPc: number,
+  semitones: number,
+  degreeLabel: string,
+  accidentalStyle: AccidentalStyle,
+): string {
+  const offset = DEGREE_LETTER_OFFSETS[degreeLabel];
+  const tonePc = normalizePc(rootPc + semitones);
+  if (offset === undefined) {
+    return formatPitchClass(tonePc, accidentalStyle);
+  }
+  const rootName = formatPitchClass(normalizePc(rootPc), accidentalStyle);
+  const rootLetterIdx = NATURAL_LETTERS.indexOf(rootName[0] as (typeof NATURAL_LETTERS)[number]);
+  if (rootLetterIdx < 0) {
+    return formatPitchClass(tonePc, accidentalStyle);
+  }
+  const targetLetterIdx = (rootLetterIdx + offset) % 7;
+  const letter = NATURAL_LETTERS[targetLetterIdx];
+  const naturalPc = NATURAL_PCS[targetLetterIdx];
+  let diff = tonePc - naturalPc;
+  if (diff > 6) diff -= 12;
+  if (diff < -6) diff += 12;
+
+  if (diff === 0) return letter;
+  if (diff === 1) return `${letter}♯`;
+  if (diff === -1) return `${letter}♭`;
+  return formatPitchClass(tonePc, accidentalStyle);
+}
+
+export function spellScaleNote(
+  rootPc: number,
+  scaleId: ScaleTypeId,
+  notePc: number,
+  accidentalStyle: AccidentalStyle,
+): string {
+  const meta = SCALE_TYPE_MAP[scaleId];
+  const normalizedRoot = normalizePc(rootPc);
+  const semitones = (normalizePc(notePc) - normalizedRoot + 12) % 12;
+  const idx = meta.intervals.indexOf(semitones);
+  if (idx < 0) {
+    return formatPitchClass(normalizePc(notePc), accidentalStyle);
+  }
+  return spellScaleDegree(normalizedRoot, semitones, meta.degreeLabels[idx], accidentalStyle);
 }
 
 export function isScaleTypeId(value: unknown): value is ScaleTypeId {
@@ -380,10 +441,11 @@ export function getScaleFormula(
   return meta.intervals.map((semitones, idx) => {
     const tonePc = (pc + semitones) % 12;
     const midi = 60 + pc + semitones;
+    const degree = meta.degreeLabels[idx];
     return {
-      degree: meta.degreeLabels[idx],
+      degree,
       pc: tonePc,
-      noteName: formatPitchClass(tonePc, acc),
+      noteName: spellScaleDegree(pc, semitones, degree, acc),
       freq: midiToFreq(midi),
       isRoot: semitones === 0,
     };
@@ -397,17 +459,74 @@ function getIntervalLabel(scaleId: ScaleTypeId, rootPc: number, notePc: number):
   return idx >= 0 ? meta.degreeLabels[idx] : '';
 }
 
-function assignFinger(fret: number, anchorFret: number, maxFret: number): number | null {
-  if (fret === 0) return null;
-  const span = maxFret - anchorFret;
-  const offset = fret - anchorFret;
-  if (span <= 3) {
-    return Math.min(4, Math.max(1, offset + 1));
+function assignStringFingers(
+  fretsOnString: readonly number[],
+  anchorFret: number,
+  maxFret: number,
+): Map<number, number | null> {
+  const result = new Map<number, number | null>();
+  const fretted = fretsOnString.filter((f) => f > 0);
+  for (const f of fretsOnString) {
+    if (f === 0) result.set(0, null);
   }
-  if (offset <= 0) return 1;
-  if (offset === 1) return 2;
-  if (offset === 2) return 3;
-  return 4;
+  if (fretted.length === 0) return result;
+
+  const positionSpan = maxFret - anchorFret;
+  if (positionSpan <= 3) {
+    for (const f of fretted) {
+      result.set(f, Math.min(4, Math.max(1, f - anchorFret + 1)));
+    }
+    return result;
+  }
+
+  // Wide box (>4 frets): assign playable per-string fingerings without duplicate fingers.
+  if (fretted.length >= 4) {
+    fretted.forEach((f, idx) => {
+      result.set(f, Math.min(4, idx + 1));
+    });
+    return result;
+  }
+
+  if (fretted.length === 3) {
+    const [f0, f1, f2] = fretted;
+    const localSpan = f2 - f0;
+    if (localSpan <= 2) {
+      result.set(f0, 1);
+      result.set(f1, 2);
+      result.set(f2, 3);
+    } else if (f1 - f0 <= f2 - f1) {
+      result.set(f0, 1);
+      result.set(f1, 2);
+      result.set(f2, 4);
+    } else {
+      result.set(f0, 1);
+      result.set(f1, 3);
+      result.set(f2, 4);
+    }
+    return result;
+  }
+
+  if (fretted.length === 2) {
+    const [f0, f1] = fretted;
+    const localSpan = f1 - f0;
+    if (localSpan >= 3) {
+      result.set(f0, 1);
+      result.set(f1, 4);
+    } else if (localSpan === 2) {
+      const start = f0 > anchorFret ? 2 : 1;
+      result.set(f0, start);
+      result.set(f1, start + 2);
+    } else {
+      const start = Math.min(3, Math.max(1, f0 - anchorFret + 1));
+      result.set(f0, start);
+      result.set(f1, start + 1);
+    }
+    return result;
+  }
+
+  const f0 = fretted[0];
+  result.set(f0, Math.min(4, Math.max(1, f0 - anchorFret + 1)));
+  return result;
 }
 
 function deriveBluesPositions(): readonly RawPositionOffsets[] {
@@ -525,12 +644,23 @@ function buildPositionFromOffsets(
   const baseFret = hasOpenNotes && maxFret <= 5 ? 1 : Math.max(1, minNonOpenFret);
   const fingerAnchor = hasOpenNotes && maxFret <= 5 ? 1 : minNonOpenFret;
 
+  const fingerMapByString = new Map<number, Map<number, number | null>>();
+  const fretsByString = new Map<number, number[]>();
+  for (const entry of rawNotes) {
+    const list = fretsByString.get(entry.note.stringNumber) ?? [];
+    list.push(entry.fret);
+    fretsByString.set(entry.note.stringNumber, list);
+  }
+  for (const [strNum, frets] of fretsByString) {
+    fingerMapByString.set(strNum, assignStringFingers(frets, fingerAnchor, maxFret));
+  }
+
   const notes: ScalePositionNote[] = rawNotes.map(({ fret, note }) => ({
     ...note,
     interval: getIntervalLabel(scaleId, rootPc, note.pc),
     isRoot: note.pc === rootPc,
-    finger: assignFinger(fret, fingerAnchor, maxFret),
-    label: formatPitchClass(note.pc, accidentalStyle),
+    finger: fingerMapByString.get(note.stringNumber)?.get(fret) ?? null,
+    label: spellScaleNote(rootPc, scaleId, note.pc, accidentalStyle),
   }));
 
   return {
@@ -584,7 +714,7 @@ export function getFullNeckScaleNotes(
         pc: note.pc,
         interval: getIntervalLabel(scaleId, normalizedRoot, note.pc),
         isRoot: note.pc === normalizedRoot,
-        label: formatPitchClass(note.pc, acc),
+        label: spellScaleNote(normalizedRoot, scaleId, note.pc, acc),
       });
     }
   }

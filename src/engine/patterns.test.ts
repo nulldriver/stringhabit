@@ -477,4 +477,26 @@ describe('patterns engine', () => {
     expect(spiderDraft.steps[0].startFret).toBe(3);
     expect(spiderDraft.steps[0].playbackOrder).toBeUndefined();
   });
+
+  it('spells D Harmonic Minor with both B♭ and C♯ (not D♭) in routine segments', () => {
+    const [seg] = compileRoutineSegments({
+      id: 'd-harm',
+      name: 'D Harmonic Minor',
+      tempoLevels: [100],
+      steps: [
+        {
+          id: 's1',
+          title: 'D Harmonic Minor',
+          category: 'harmonic-minor',
+          roots: [2],
+          direction: 'asc',
+          repeats: 1,
+        },
+      ],
+    });
+    const labels = new Set(seg.patternPositions.map((p) => p.label));
+    expect(labels.has('B♭')).toBe(true);
+    expect(labels.has('C♯')).toBe(true);
+    expect(labels.has('D♭')).toBe(false);
+  });
 });
