@@ -17,6 +17,7 @@ import {
   sanitizeFreePracticeConfig,
   type FreePracticeConfig,
 } from '../engine/patterns';
+import { isScaleTypeId, type ScaleTypeId } from '../engine/scales';
 import type { AccidentalStyle, NoteFilter, TunerMode } from '../engine/theory';
 import {
   BPM_MAX,
@@ -35,6 +36,9 @@ import {
   type FretboardWoodId,
   type PracticeMode,
   type QuizType,
+  type ScaleDisplayMode,
+  type ScalePlaySpeed,
+  type ScalesSubMode,
   type StrumSpeed,
   type SubdivisionValue,
   type TimeSignatureId,
@@ -63,6 +67,13 @@ export interface StringHabitPrefs {
   readonly fretboardInlay: FretboardInlayId;
   readonly fretboardPreset: string | null;
   readonly showFretNumbers: boolean;
+  readonly scalesSubMode: ScalesSubMode;
+  readonly scalesRootPc: number;
+  readonly scalesType: ScaleTypeId;
+  readonly scalesDisplayMode: ScaleDisplayMode;
+  readonly scalesPlaySpeed: ScalePlaySpeed;
+  readonly scalesAutoPlay: boolean;
+  readonly scalesAscDesc: boolean;
   readonly practiceMode: PracticeMode;
   readonly freePractice: FreePracticeConfig;
   readonly freePracticeLoop: boolean;
@@ -99,6 +110,13 @@ const DEFAULT_PREFS: StringHabitPrefs = {
   fretboardInlay: DEFAULT_FRETBOARD_INLAY,
   fretboardPreset: null,
   showFretNumbers: false,
+  scalesSubMode: 'learn',
+  scalesRootPc: 9,
+  scalesType: 'minor-pentatonic',
+  scalesDisplayMode: 'notes',
+  scalesPlaySpeed: 'medium',
+  scalesAutoPlay: false,
+  scalesAscDesc: false,
   practiceMode: 'free',
   freePractice: DEFAULT_FREE_PRACTICE_CONFIG,
   freePracticeLoop: true,
@@ -223,6 +241,25 @@ function loadPrefs(): StringHabitPrefs {
     const showFretNumbers =
       typeof saved.showFretNumbers === 'boolean' ? saved.showFretNumbers : false;
 
+    const scalesSubMode: ScalesSubMode = saved.scalesSubMode === 'practice' ? 'practice' : 'learn';
+    const scalesRootPc =
+      typeof saved.scalesRootPc === 'number' && Number.isFinite(saved.scalesRootPc)
+        ? ((Math.round(saved.scalesRootPc) % 12) + 12) % 12
+        : DEFAULT_PREFS.scalesRootPc;
+    const scalesType: ScaleTypeId = isScaleTypeId(saved.scalesType)
+      ? saved.scalesType
+      : DEFAULT_PREFS.scalesType;
+    const scalesDisplayMode: ScaleDisplayMode =
+      saved.scalesDisplayMode === 'intervals' || saved.scalesDisplayMode === 'fingers'
+        ? saved.scalesDisplayMode
+        : 'notes';
+    const scalesPlaySpeed: ScalePlaySpeed =
+      saved.scalesPlaySpeed === 'slow' || saved.scalesPlaySpeed === 'fast'
+        ? saved.scalesPlaySpeed
+        : 'medium';
+    const scalesAutoPlay = typeof saved.scalesAutoPlay === 'boolean' ? saved.scalesAutoPlay : false;
+    const scalesAscDesc = typeof saved.scalesAscDesc === 'boolean' ? saved.scalesAscDesc : false;
+
     const practiceMode: PracticeMode = saved.practiceMode === 'routine' ? 'routine' : 'free';
     const freePractice = sanitizeFreePracticeConfig(saved.freePractice);
     const freePracticeLoop =
@@ -282,6 +319,13 @@ function loadPrefs(): StringHabitPrefs {
       fretboardInlay,
       fretboardPreset,
       showFretNumbers,
+      scalesSubMode,
+      scalesRootPc,
+      scalesType,
+      scalesDisplayMode,
+      scalesPlaySpeed,
+      scalesAutoPlay,
+      scalesAscDesc,
       practiceMode,
       freePractice,
       freePracticeLoop,

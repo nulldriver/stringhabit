@@ -9,13 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added **Learn** sub-mode (**Scale Explorer & Positions**) inside the renamed **Scales** tab (`#/scales`), matching the **Chords** screen design: interactive 6-string fretboard (`Frets 0–15/17`), **Notes / Intervals / Fingers** display toggle, **Show Full Neck** ghost overlay, **Show Fret Numbers**, unified toolbar with `← Prev` / `Next →` and `Pos 1`–`Pos 5` chips, **Play** (`Space`) with **Asc & Desc** toggle animated Web Audio playback with speed and auto-play options, synchronized vertical SVG box diagram, clickable **Scale Formula** audition pills, 12 chromatic roots, 8 scale types (**Minor Pentatonic**, **Major Pentatonic**, **Major (Ionian)**, **Natural Minor**, **Blues**, **Dorian**, **Mixolydian**, **Harmonic Minor**), and 5 clickable neck-position thumbnails.
+- Added **Blues**, **Dorian**, **Mixolydian**, and **Harmonic Minor** scales to **Free** practice and **Routines**.
 - Added a dedicated **Chords** tab (`#/chords`) with **Learn** and **Practice** sub-modes:
   - **Chords — Learn (Chord Explorer & Voicings):** Interactive 6-string fretboard (`Frets 0–15`) with open (`○`) / muted (`×`) string markers, root and chord-tone pucks, **Fingers / Notes / Intervals** display switch, **Peek All Voicings**, synchronized vertical SVG chord box diagram with barre arcs, clickable chord formula pills to audition individual tones, 12 chromatic roots, 10 chord qualities (**Major**, **Minor**, **7**, **maj7**, **m7**, **sus2**, **sus4**, **add9**, **dim**, **5 (Power)**), Open + movable **CAGED** voicing navigation and thumbnail strip, and **Strum** (`Space`) / **Arpeggio** Web Audio playback with configurable strum speed.
   - **Chords — Practice (Chord Switching & Progressions):** Metronome-synced chord switching deck with beat-synced fretboard + translucent next-chord ghost rings, side-by-side **Now Playing** and **Next Up** vertical chord diagrams with beat countdown, beat indicator pads, progression timeline presets (**Pop I–V–vi–IV**, **Classic I–IV–V**, **50s I–vi–IV–V**, **Jazz ii–V–I**, **Minor i–VI–III–VII**, **2-Chord Switch**), **Custom Chord Drill** builder modal (2–8 slots + quick 2-chord drills), **Bars / Chord** selector (`1`, `2`, `4`), live BPM slider/steppers/**Tap Tempo**, **Auto-Strum Guide**, **1-Bar Count-in**, and optional **Tempo Ramp**.
 
 ### Changed
 
-- Updated top-bar navigation to 6 tabs (**Practice**, **Chords**, **Learn**, **Test**, **Tuner**, **Metronome**) with a distinct teal indicator light for **Chords** and live background pulse when chord practice is running.
+- Renamed the **Practice** tab (`#/practice`) to **Scales** (`#/scales`) with **Learn** and **Practice** sub-modes matching **Chords**; existing **Free** practice and saved **Routines** remain inside **Scales → Practice** and legacy `#/practice` links redirect cleanly to **Scales**.
+- Updated top-bar navigation to 6 tabs (**Scales**, **Chords**, **Learn**, **Test**, **Tuner**, **Metronome**) with a distinct teal indicator light for **Chords** and live background pulse when scales or chord practice is running.
 
 ## [2.5.0] - 2026-12-31
 

@@ -42,6 +42,13 @@ describe('usePersistentPrefs', () => {
       fretboardInlay: 'dots',
       fretboardPreset: null,
       showFretNumbers: false,
+      scalesSubMode: 'learn',
+      scalesRootPc: 9,
+      scalesType: 'minor-pentatonic',
+      scalesDisplayMode: 'notes',
+      scalesPlaySpeed: 'medium',
+      scalesAutoPlay: false,
+      scalesAscDesc: false,
       practiceMode: 'free',
       freePractice: DEFAULT_FREE_PRACTICE_CONFIG,
       freePracticeLoop: true,
@@ -74,6 +81,13 @@ describe('usePersistentPrefs', () => {
         fretboardInlay: 'super-split-blocks',
         fretboardPreset: null,
         showFretNumbers: true,
+        scalesSubMode: 'practice',
+        scalesRootPc: 7,
+        scalesType: 'blues',
+        scalesDisplayMode: 'intervals',
+        scalesPlaySpeed: 'fast',
+        scalesAutoPlay: true,
+        scalesAscDesc: true,
         practiceMode: 'routine',
         freePracticeLoop: false,
         freePractice: {
@@ -95,6 +109,13 @@ describe('usePersistentPrefs', () => {
     expect(result.current.prefs.fretboardWood).toBe('maple');
     expect(result.current.prefs.fretboardInlay).toBe('super-split-blocks');
     expect(result.current.prefs.showFretNumbers).toBe(true);
+    expect(result.current.prefs.scalesSubMode).toBe('practice');
+    expect(result.current.prefs.scalesRootPc).toBe(7);
+    expect(result.current.prefs.scalesType).toBe('blues');
+    expect(result.current.prefs.scalesDisplayMode).toBe('intervals');
+    expect(result.current.prefs.scalesPlaySpeed).toBe('fast');
+    expect(result.current.prefs.scalesAutoPlay).toBe(true);
+    expect(result.current.prefs.scalesAscDesc).toBe(true);
     expect(result.current.prefs.practiceMode).toBe('routine');
     expect(result.current.prefs.freePracticeLoop).toBe(false);
     expect(result.current.prefs.freePractice.category).toBe('spider');
@@ -126,6 +147,13 @@ describe('usePersistentPrefs', () => {
         fretboardWood: 'plastic',
         fretboardInlay: 'stars',
         showFretNumbers: 'yes',
+        scalesSubMode: 'bogus',
+        scalesRootPc: 14,
+        scalesType: 'bogus',
+        scalesDisplayMode: 'bogus',
+        scalesPlaySpeed: 'turbo',
+        scalesAutoPlay: 'yes',
+        scalesAscDesc: 'yes',
         practiceMode: 'bogus',
         freePracticeLoop: 'yes',
         freePractice: { category: 'nope', startFret: 99, direction: 'sideways' },
@@ -141,6 +169,13 @@ describe('usePersistentPrefs', () => {
     expect(result.current.prefs.fretboardWood).toBe('rosewood');
     expect(result.current.prefs.fretboardInlay).toBe('dots');
     expect(result.current.prefs.showFretNumbers).toBe(false);
+    expect(result.current.prefs.scalesSubMode).toBe('learn');
+    expect(result.current.prefs.scalesRootPc).toBe(2);
+    expect(result.current.prefs.scalesType).toBe('minor-pentatonic');
+    expect(result.current.prefs.scalesDisplayMode).toBe('notes');
+    expect(result.current.prefs.scalesPlaySpeed).toBe('medium');
+    expect(result.current.prefs.scalesAutoPlay).toBe(false);
+    expect(result.current.prefs.scalesAscDesc).toBe(false);
     expect(result.current.prefs.practiceMode).toBe('free');
     expect(result.current.prefs.freePracticeLoop).toBe(true);
     expect(result.current.prefs.freePractice.category).toBe('minor-pentatonic');

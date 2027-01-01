@@ -2,7 +2,12 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
 
-describe('App Practice defaults', () => {
+function openScalesPractice() {
+  const subModeGroup = screen.getByRole('group', { name: 'Scales Sub-Mode' });
+  fireEvent.click(within(subModeGroup).getByRole('button', { name: 'Practice' }));
+}
+
+describe('App Scales Practice defaults', () => {
   beforeEach(() => {
     localStorage.clear();
     window.location.hash = '';
@@ -18,8 +23,9 @@ describe('App Practice defaults', () => {
     };
   });
 
-  it('defaults Accent Beat 1 off and Guide Tone on for the Practice screen', () => {
-    render(<App initialView="practice" />);
+  it('defaults Accent Beat 1 off and Guide Tone on for Scales Practice', () => {
+    render(<App initialView="scales" />);
+    openScalesPractice();
 
     fireEvent.click(screen.getByRole('button', { name: 'Practice Options' }));
     const accentBtn = screen.getByRole('button', { name: 'Accent Beat 1' });
@@ -32,7 +38,8 @@ describe('App Practice defaults', () => {
   });
 
   it('toggles Accent Beat 1 and Guide Tone independently from Metronome', () => {
-    render(<App initialView="practice" />);
+    render(<App initialView="scales" />);
+    openScalesPractice();
 
     fireEvent.click(screen.getByRole('button', { name: 'Practice Options' }));
     const practiceAccentBtn = screen.getByRole('button', { name: 'Accent Beat 1' });
@@ -50,8 +57,9 @@ describe('App Practice defaults', () => {
     expect(metroAccentBtn.getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('keeps Metronome Accent Beat 1 on by default independently of Practice', () => {
-    render(<App initialView="practice" />);
+  it('keeps Metronome Accent Beat 1 on by default independently of Scales Practice', () => {
+    render(<App initialView="scales" />);
+    openScalesPractice();
 
     fireEvent.click(screen.getByRole('button', { name: 'Practice Options' }));
     expect(screen.getByRole('button', { name: 'Accent Beat 1' }).getAttribute('aria-pressed')).toBe(
@@ -66,7 +74,7 @@ describe('App Practice defaults', () => {
   });
 });
 
-describe('Fretboard-first layout and Show Fret Numbers across Practice, Learn, and Test', () => {
+describe('Fretboard-first layout and Show Fret Numbers across Scales, Chords, Learn, and Test', () => {
   beforeEach(() => {
     localStorage.clear();
     window.location.hash = '';
@@ -107,8 +115,9 @@ describe('Fretboard-first layout and Show Fret Numbers across Practice, Learn, a
     ).toBeTruthy();
   });
 
-  it('hides fret numbers by default, renders Show Fret Numbers next to Peek Notes in Practice/Learn, hides Peek Notes in Test, and persists', () => {
-    render(<App initialView="practice" />);
+  it('hides fret numbers by default, renders Show Fret Numbers next to Peek Notes in Scales Practice/Learn, hides Peek Notes in Test, and persists', () => {
+    render(<App initialView="scales" />);
+    openScalesPractice();
 
     const practicePeek = screen.getByRole('button', { name: 'Peek Notes' });
     const practiceShow = screen.getByRole('button', { name: 'Show Fret Numbers' });
@@ -160,8 +169,9 @@ describe('Fretboard-first layout and Show Fret Numbers across Practice, Learn, a
     expect(savedAfter.showFretNumbers).toBe(false);
   });
 
-  it('applies Guitar Presets and custom inlays from Settings across Practice, Learn, and Test', () => {
-    render(<App initialView="practice" />);
+  it('applies Guitar Presets and custom inlays from Settings across Scales, Learn, and Test', () => {
+    render(<App initialView="scales" />);
+    openScalesPractice();
 
     fireEvent.click(screen.getByRole('button', { name: 'Open Settings' }));
     const dialog = screen.getByRole('dialog', { name: 'Settings' });
@@ -204,7 +214,7 @@ describe('Fretboard-first layout and Show Fret Numbers across Practice, Learn, a
   });
 
   it('preserves the chosen preset identity when reopening Settings', () => {
-    render(<App initialView="practice" />);
+    render(<App initialView="scales" />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Open Settings' }));
     const dialog = screen.getByRole('dialog', { name: 'Settings' });
@@ -228,6 +238,32 @@ describe('Fretboard-first layout and Show Fret Numbers across Practice, Learn, a
     expect(
       within(reopened).getByText('Fender Stratocaster (Rosewood) · Rosewood · White Dots'),
     ).toBeTruthy();
+  });
+
+  it('navigates to Scales tab, maps legacy #/practice hash to Scales, and switches between Learn and Practice', () => {
+    window.location.hash = '#/practice';
+    render(<App />);
+
+    expect(screen.getByRole('tab', { name: 'Scales' }).getAttribute('aria-selected')).toBe('true');
+    const learnBoard = screen.getByLabelText('Scale Explorer Fretboard');
+    expect(learnBoard).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show Fret Numbers' }));
+    expect(screen.getByText('15')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Settings' }));
+    const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Les Paul Custom/ }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+
+    expect(learnBoard.querySelector('.fretboard-wood')?.getAttribute('data-wood')).toBe('ebony');
+    expect(learnBoard.querySelector('.fretboard-wood')?.getAttribute('data-inlay')).toBe(
+      'mop-blocks',
+    );
+
+    openScalesPractice();
+    expect(screen.getByLabelText('Free Practice Fretboard')).toBeTruthy();
+    expect(screen.getByLabelText('Free Practice Player')).toBeTruthy();
   });
 
   it('navigates to Chords tab, switches between Learn and Practice, and shares fretboard settings', () => {

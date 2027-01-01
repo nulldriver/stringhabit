@@ -5,7 +5,7 @@ import { FilterToolbar } from './components/FilterToolbar';
 import { FretboardStage } from './components/FretboardStage';
 import { LearnDeck } from './components/LearnDeck';
 import { MetronomeView } from './components/MetronomeView';
-import { PracticeView } from './components/PracticeView';
+import { ScalesView } from './components/ScalesView';
 import { SettingsModal } from './components/SettingsModal';
 import { TestDeck } from './components/TestDeck';
 import { TopBar } from './components/TopBar';
@@ -15,6 +15,7 @@ import {
   type AppView,
   type ChordsSubMode,
   type PracticeMode,
+  type ScalesSubMode,
 } from './data/presets';
 import { guitarAudio } from './engine/audio';
 import {
@@ -23,6 +24,12 @@ import {
   getChordVoicings,
   type ChordQualityId,
 } from './engine/chords';
+import {
+  getFullNeckScaleNotes,
+  getScaleLearnAccidentalStyle,
+  getScalePositions,
+  type ScaleTypeId,
+} from './engine/scales';
 import type { FretNote } from './engine/theory';
 import { useChordPractice } from './hooks/useChordPractice';
 import { useFreePractice } from './hooks/useFreePractice';
@@ -33,6 +40,7 @@ import { usePersistentPrefs } from './hooks/usePersistentPrefs';
 import { usePracticeRoutine } from './hooks/usePracticeRoutine';
 import { useQuiz } from './hooks/useQuiz';
 import { useRoutineLibrary } from './hooks/useRoutineLibrary';
+import { useScalePreview } from './hooks/useScalePreview';
 import { useTuner } from './hooks/useTuner';
 
 export interface AppProps {
@@ -41,8 +49,11 @@ export interface AppProps {
 
 function parseHashView(fallback: AppView): AppView {
   const hash = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
+  if (hash === 'practice') {
+    return 'scales';
+  }
   if (
-    hash === 'practice' ||
+    hash === 'scales' ||
     hash === 'chords' ||
     hash === 'test' ||
     hash === 'tuner' ||
@@ -75,16 +86,20 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
   const [chordLearnStrumSeq, setChordLearnStrumSeq] = useState(0);
   const [chordModalOpen, setChordModalOpen] = useState(false);
 
+  const [scalePositionIndex, setScalePositionIndex] = useState(0);
+
   const needleRef = useRef<HTMLDivElement | null>(null);
   const levelFillRef = useRef<HTMLDivElement | null>(null);
   const routineTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
   const freePracticeTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
   const chordPracticeScheduleTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
   const chordPracticeVisualTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
+  const scalesSubModeRef = useRef<ScalesSubMode>(prefs.scalesSubMode);
   const practiceModeRef = useRef<PracticeMode>(prefs.practiceMode);
   const chordsSubModeRef = useRef<ChordsSubMode>(prefs.chordsSubMode);
   const activeViewRef = useRef<AppView>(activeView);
   activeViewRef.current = activeView;
+  scalesSubModeRef.current = prefs.scalesSubMode;
   practiceModeRef.current = prefs.practiceMode;
   chordsSubModeRef.current = prefs.chordsSubMode;
 
@@ -127,7 +142,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
   }, []);
 
   const handleMetronomeVisualTick = useCallback((tick: MetronomeTick) => {
-    if (activeViewRef.current === 'practice') {
+    if (activeViewRef.current === 'scales' && scalesSubModeRef.current === 'practice') {
       if (practiceModeRef.current === 'free') {
         freePracticeTickRef.current?.(tick);
       } else {
@@ -143,7 +158,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     timeSignature: prefs.metroTimeSig,
     subdivision: prefs.metroSubdiv,
     accentBeat1:
-      activeView === 'practice'
+      activeView === 'scales'
         ? practiceAccentBeat1
         : activeView === 'chords'
           ? chordAccentBeat1
@@ -151,6 +166,36 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     onBpmChange: handleBpmChange,
     onScheduleTick: handleMetronomeScheduleTick,
     onVisualTick: handleMetronomeVisualTick,
+  });
+
+  const scaleAccidentalStyle = useMemo(
+    () => getScaleLearnAccidentalStyle(prefs.scalesRootPc, prefs.scalesType, prefs.accidentalStyle),
+    [prefs.scalesRootPc, prefs.scalesType, prefs.accidentalStyle],
+  );
+
+  const scalePositions = useMemo(
+    () => getScalePositions(prefs.scalesRootPc, prefs.scalesType, scaleAccidentalStyle),
+    [prefs.scalesRootPc, prefs.scalesType, scaleAccidentalStyle],
+  );
+
+  const safeScalePositionIdx = Math.min(scalePositionIndex, Math.max(0, scalePositions.length - 1));
+  const activeLearnScalePosition = scalePositions[safeScalePositionIdx] ?? null;
+
+  const scaleFullNeckNotes = useMemo(
+    () =>
+      getFullNeckScaleNotes(
+        prefs.scalesRootPc,
+        prefs.scalesType,
+        activeLearnScalePosition && activeLearnScalePosition.maxFret > 15 ? 17 : 15,
+        scaleAccidentalStyle,
+      ),
+    [prefs.scalesRootPc, prefs.scalesType, activeLearnScalePosition, scaleAccidentalStyle],
+  );
+
+  const scalePreview = useScalePreview({
+    notes: activeLearnScalePosition?.notes ?? [],
+    speed: prefs.scalesPlaySpeed,
+    ascDesc: prefs.scalesAscDesc,
   });
 
   const chordAccidentalStyle = useMemo(
@@ -227,8 +272,83 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
   chordPracticeScheduleTickRef.current = chordPractice.handleScheduleTick;
   chordPracticeVisualTickRef.current = chordPractice.handleVisualTick;
 
-  const practiceRunning = practiceRoutine.isActive || freePractice.isActive;
+  const scalesRunning = practiceRoutine.isActive || freePractice.isActive;
   const chordsRunning = chordPractice.isActive;
+
+  const handleSelectScaleRoot = useCallback(
+    (rootPc: number) => {
+      const nextAcc = getScaleLearnAccidentalStyle(rootPc, prefs.scalesType, prefs.accidentalStyle);
+      const nextPositions = getScalePositions(rootPc, prefs.scalesType, nextAcc);
+      setScalePositionIndex(0);
+      scalePreview.stop();
+      updatePrefs({ scalesRootPc: rootPc });
+      if (prefs.scalesAutoPlay && nextPositions[0]) {
+        scalePreview.play(nextPositions[0].notes);
+      }
+    },
+    [prefs.scalesType, prefs.accidentalStyle, prefs.scalesAutoPlay, scalePreview, updatePrefs],
+  );
+
+  const handleSelectScaleType = useCallback(
+    (scaleType: ScaleTypeId) => {
+      const nextAcc = getScaleLearnAccidentalStyle(
+        prefs.scalesRootPc,
+        scaleType,
+        prefs.accidentalStyle,
+      );
+      const nextPositions = getScalePositions(prefs.scalesRootPc, scaleType, nextAcc);
+      setScalePositionIndex(0);
+      scalePreview.stop();
+      updatePrefs({ scalesType: scaleType });
+      if (prefs.scalesAutoPlay && nextPositions[0]) {
+        scalePreview.play(nextPositions[0].notes);
+      }
+    },
+    [prefs.scalesRootPc, prefs.accidentalStyle, prefs.scalesAutoPlay, scalePreview, updatePrefs],
+  );
+
+  const handleSelectScalePosition = useCallback(
+    (index: number) => {
+      const clamped = Math.max(0, Math.min(scalePositions.length - 1, index));
+      setScalePositionIndex(clamped);
+      scalePreview.stop();
+      if (prefs.scalesAutoPlay && scalePositions[clamped]) {
+        scalePreview.play(scalePositions[clamped].notes);
+      }
+    },
+    [scalePositions, prefs.scalesAutoPlay, scalePreview],
+  );
+
+  const handlePrevScalePosition = useCallback(() => {
+    if (scalePositions.length <= 1) return;
+    const prevIdx = (safeScalePositionIdx - 1 + scalePositions.length) % scalePositions.length;
+    handleSelectScalePosition(prevIdx);
+  }, [scalePositions.length, safeScalePositionIdx, handleSelectScalePosition]);
+
+  const handleNextScalePosition = useCallback(() => {
+    if (scalePositions.length <= 1) return;
+    const nextIdx = (safeScalePositionIdx + 1) % scalePositions.length;
+    handleSelectScalePosition(nextIdx);
+  }, [scalePositions.length, safeScalePositionIdx, handleSelectScalePosition]);
+
+  const handleChangeScalesSubMode = useCallback(
+    (nextMode: ScalesSubMode) => {
+      if (nextMode === prefs.scalesSubMode) return;
+      if (nextMode !== 'learn') {
+        scalePreview.stop();
+      }
+      if (nextMode !== 'practice') {
+        if (practiceRoutine.isActive) {
+          practiceRoutine.stop();
+        }
+        if (freePractice.isActive) {
+          freePractice.stop();
+        }
+      }
+      updatePrefs({ scalesSubMode: nextMode });
+    },
+    [prefs.scalesSubMode, scalePreview, practiceRoutine, freePractice, updatePrefs],
+  );
 
   const safeChordVoicingIdx = Math.min(chordVoicingIndex, Math.max(0, chordVoicings.length - 1));
   const activeLearnChordVoicing = chordVoicings[safeChordVoicingIdx] ?? null;
@@ -351,8 +471,9 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
       if (nextView !== 'tuner' && tuner.isListening) {
         tuner.stopMic();
       }
-      if (nextView !== 'practice') {
+      if (nextView !== 'scales') {
         setRoutineEditorOpen(false);
+        scalePreview.stop();
         if (practiceRoutine.isActive) {
           practiceRoutine.stop();
         }
@@ -367,9 +488,9 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
         }
       }
       if (
-        (nextView === 'practice' || nextView === 'chords') &&
+        (nextView === 'scales' || nextView === 'chords') &&
         metronome.isRunning &&
-        !practiceRunning &&
+        !scalesRunning &&
         !chordsRunning
       ) {
         metronome.stop();
@@ -383,11 +504,12 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     [
       learn,
       tuner,
+      scalePreview,
       practiceRoutine,
       freePractice,
       chordPractice,
       metronome,
-      practiceRunning,
+      scalesRunning,
       chordsRunning,
     ],
   );
@@ -448,12 +570,16 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     activeView,
     dialogOpen: settingsOpen || routineEditorOpen || chordModalOpen,
     testAnswered: Boolean(quiz.question?.answered),
+    scalesSubMode: prefs.scalesSubMode,
     chordsSubMode: prefs.chordsSubMode,
     onToggleLearn: learn.toggleRun,
     onStepLearn: learn.stepNext,
     onNextQuiz: quiz.nextQuestion,
     onToggleTunerMic: tuner.toggleMic,
     onToggleMetronome: metronome.toggleRunning,
+    onPlayScale: scalePreview.togglePlay,
+    onPrevScalePosition: handlePrevScalePosition,
+    onNextScalePosition: handleNextScalePosition,
     onToggleRoutine:
       prefs.practiceMode === 'free' ? freePractice.toggleRun : practiceRoutine.toggleRun,
     onNextRoutineStep:
@@ -477,7 +603,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
       <TopBar
         activeView={activeView}
         soundEnabled={prefs.soundEnabled}
-        practiceRunning={practiceRunning}
+        scalesRunning={scalesRunning}
         chordsRunning={chordsRunning}
         metronomeRunning={metronome.isRunning}
         tunerListening={tuner.isListening}
@@ -560,9 +686,23 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
         </main>
       )}
 
-      {activeView === 'practice' && (
+      {activeView === 'scales' && (
         <main>
-          <PracticeView
+          <ScalesView
+            subMode={prefs.scalesSubMode}
+            learnRootPc={prefs.scalesRootPc}
+            learnScaleType={prefs.scalesType}
+            learnPositions={scalePositions}
+            selectedPositionIndex={safeScalePositionIdx}
+            learnFullNeckNotes={scaleFullNeckNotes}
+            displayMode={prefs.scalesDisplayMode}
+            playSpeed={prefs.scalesPlaySpeed}
+            autoPlay={prefs.scalesAutoPlay}
+            ascDesc={prefs.scalesAscDesc}
+            isPreviewPlaying={scalePreview.isPlaying}
+            previewNote={scalePreview.activeNote}
+            previewPluckedString={scalePreview.pluckedStringNumber}
+            previewPluckSeq={scalePreview.pluckSeq}
             practiceMode={prefs.practiceMode}
             bpm={prefs.metroBpm}
             timeSignature={prefs.metroTimeSig}
@@ -586,6 +726,17 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             currentRoutineSegment={practiceRoutine.currentSegment}
             routineState={practiceRoutine.state}
             routinePeekNotes={routinePeekNotes}
+            onChangeSubMode={handleChangeScalesSubMode}
+            onSelectLearnRoot={handleSelectScaleRoot}
+            onSelectLearnScaleType={handleSelectScaleType}
+            onSelectPosition={handleSelectScalePosition}
+            onPrevPosition={handlePrevScalePosition}
+            onNextPosition={handleNextScalePosition}
+            onChangeDisplayMode={(scalesDisplayMode) => updatePrefs({ scalesDisplayMode })}
+            onChangePlaySpeed={(scalesPlaySpeed) => updatePrefs({ scalesPlaySpeed })}
+            onToggleAutoPlay={() => updatePrefs({ scalesAutoPlay: !prefs.scalesAutoPlay })}
+            onToggleAscDesc={() => updatePrefs({ scalesAscDesc: !prefs.scalesAscDesc })}
+            onTogglePlayScale={scalePreview.togglePlay}
             onChangePracticeMode={handleChangePracticeMode}
             onChangeFreePracticeConfig={(freePracticeConfig) =>
               updatePrefs({ freePractice: freePracticeConfig })

@@ -8,7 +8,10 @@ import {
   type TunerStringTarget,
 } from '../engine/theory';
 
-export type AppView = 'practice' | 'chords' | 'learn' | 'test' | 'tuner' | 'metronome';
+export type AppView = 'scales' | 'chords' | 'learn' | 'test' | 'tuner' | 'metronome';
+export type ScalesSubMode = 'learn' | 'practice';
+export type ScaleDisplayMode = 'notes' | 'intervals' | 'fingers';
+export type ScalePlaySpeed = 'slow' | 'medium' | 'fast';
 export type PracticeMode = 'free' | 'routine';
 export type ChordsSubMode = 'learn' | 'practice';
 export type ChordDisplayMode = 'fingers' | 'notes' | 'intervals';
@@ -216,10 +219,10 @@ export interface AppTabItem {
 
 export const APP_TABS: readonly AppTabItem[] = [
   {
-    id: 'practice',
-    label: 'Practice',
+    id: 'scales',
+    label: 'Scales',
     dotClass: 'bg-coral shadow-[0_0_8px_var(--color-coral)]',
-    brandTag: 'Practice',
+    brandTag: 'Scales',
   },
   {
     id: 'chords',
@@ -274,11 +277,37 @@ export const RECALL_DELAY_PRESETS: readonly DurationPreset[] = [
   { shortLabel: '4s', ms: 4000, readout: '4.0s' },
 ];
 
+export const SCALES_SUBMODE_OPTIONS: readonly {
+  readonly value: ScalesSubMode;
+  readonly label: string;
+}[] = [
+  { value: 'learn', label: 'Learn' },
+  { value: 'practice', label: 'Practice' },
+];
+
+export const SCALE_DISPLAY_OPTIONS: readonly {
+  readonly value: ScaleDisplayMode;
+  readonly label: string;
+}[] = [
+  { value: 'notes', label: 'Notes' },
+  { value: 'intervals', label: 'Intervals' },
+  { value: 'fingers', label: 'Fingers' },
+];
+
+export const SCALE_PLAY_SPEED_OPTIONS: readonly {
+  readonly value: ScalePlaySpeed;
+  readonly label: string;
+}[] = [
+  { value: 'slow', label: 'Slow' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'fast', label: 'Fast' },
+];
+
 export const PRACTICE_MODE_OPTIONS: readonly {
   readonly value: PracticeMode;
   readonly label: string;
 }[] = [
-  { value: 'free', label: 'Free Practice' },
+  { value: 'free', label: 'Free' },
   { value: 'routine', label: 'Routines' },
 ];
 
@@ -500,8 +529,8 @@ export interface QuickGuideItem {
 
 export const QUICK_GUIDE_ITEMS: readonly QuickGuideItem[] = [
   {
-    title: 'Practice Mode',
-    body: 'Open Practice for Free Practice (pick any scale or finger warmup, key, direction, tempo, and loop to start immediately) or switch to Routines to run multi-step, multi-tempo saved routines like Morning Warmup with beat-synced fretboard notes and optional Peek Notes.',
+    title: 'Scales Mode',
+    body: 'Open Scales to Learn 5 neck positions across 8 scales with vertical diagrams, formula auditioning, and full-neck overlays — or switch to Practice for free scale/warmup drills and multi-tempo saved routines like Morning Warmup.',
   },
   {
     title: 'Chords Mode',

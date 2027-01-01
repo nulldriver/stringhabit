@@ -1,16 +1,35 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { guitarAudio } from '../engine/audio';
 import {
   DEFAULT_FREE_PRACTICE_CONFIG,
   DEFAULT_MORNING_ROUTINE,
   compileFreePracticeSegment,
   compileRoutineSegments,
 } from '../engine/patterns';
-import { PracticeView, type PracticeViewProps } from './PracticeView';
+import { getFullNeckScaleNotes, getScalePositions } from '../engine/scales';
+import { ScalesView, type ScalesViewProps } from './ScalesView';
 
-function renderPracticeView(overrides: Partial<PracticeViewProps> = {}) {
+function renderScalesView(overrides: Partial<ScalesViewProps> = {}) {
+  const learnRootPc = overrides.learnRootPc ?? 9;
+  const learnScaleType = overrides.learnScaleType ?? 'minor-pentatonic';
   const freePracticeConfig = overrides.freePracticeConfig ?? DEFAULT_FREE_PRACTICE_CONFIG;
-  const props: PracticeViewProps = {
+
+  const props: ScalesViewProps = {
+    subMode: 'learn',
+    learnRootPc,
+    learnScaleType,
+    learnPositions: getScalePositions(learnRootPc, learnScaleType),
+    selectedPositionIndex: 0,
+    learnFullNeckNotes: getFullNeckScaleNotes(learnRootPc, learnScaleType, 15),
+    displayMode: 'notes',
+    playSpeed: 'medium',
+    autoPlay: false,
+    ascDesc: false,
+    isPreviewPlaying: false,
+    previewNote: null,
+    previewPluckedString: null,
+    previewPluckSeq: 0,
     practiceMode: 'free',
     bpm: 120,
     timeSignature: '4/4',
@@ -54,6 +73,17 @@ function renderPracticeView(overrides: Partial<PracticeViewProps> = {}) {
       pluckSeq: 0,
     },
     routinePeekNotes: false,
+    onChangeSubMode: vi.fn(),
+    onSelectLearnRoot: vi.fn(),
+    onSelectLearnScaleType: vi.fn(),
+    onSelectPosition: vi.fn(),
+    onPrevPosition: vi.fn(),
+    onNextPosition: vi.fn(),
+    onChangeDisplayMode: vi.fn(),
+    onChangePlaySpeed: vi.fn(),
+    onToggleAutoPlay: vi.fn(),
+    onToggleAscDesc: vi.fn(),
+    onTogglePlayScale: vi.fn(),
     onChangePracticeMode: vi.fn(),
     onChangeFreePracticeConfig: vi.fn(),
     onToggleFreePracticeLoop: vi.fn(),
@@ -87,11 +117,13 @@ function renderPracticeView(overrides: Partial<PracticeViewProps> = {}) {
     onRoutineEditorOpenChange: vi.fn(),
     ...overrides,
   };
-  return { ...render(<PracticeView {...props} />), props };
+  return { ...render(<ScalesView {...props} />), props };
 }
 
-describe('PracticeView', () => {
+describe('ScalesView', () => {
   beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(guitarAudio, 'pluck').mockImplementation(() => {});
     HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
       this.open = true;
     };
@@ -100,20 +132,65 @@ describe('PracticeView', () => {
     };
   });
 
-  it('switches between Free Practice and Routines via the toolbar Mode control', () => {
+  it('renders Learn explorer with fretboard, diagram, formula audition, and controls', () => {
+    const { props } = renderScalesView({ subMode: 'learn' });
+
+    expect(screen.getByLabelText('Scale Explorer Fretboard')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'A' })).toBeTruthy();
+    expect(screen.getByText('R · A')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'R · A' }));
+    expect(guitarAudio.pluck).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Play.*Space/ }));
+    expect(props.onTogglePlayScale).toHaveBeenCalledTimes(1);
+
+    const ascDescBtn = screen.getByRole('button', { name: 'Asc & Desc' });
+    expect(ascDescBtn.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(ascDescBtn);
+    expect(props.onToggleAscDesc).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Blues' }));
+    expect(props.onSelectLearnScaleType).toHaveBeenCalledWith('blues');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pos 3' }));
+    expect(props.onSelectPosition).toHaveBeenCalledWith(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Intervals' }));
+    expect(props.onChangeDisplayMode).toHaveBeenCalledWith('intervals');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show Full Neck' }));
+    expect(
+      screen.getByRole('button', { name: 'Show Full Neck' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Scale Audio Options' }));
+    const audioDialog = screen.getByRole('dialog', { name: 'Scale Audio Options' });
+    fireEvent.click(within(audioDialog).getByRole('button', { name: 'Fast' }));
+    expect(props.onChangePlaySpeed).toHaveBeenCalledWith('fast');
+    fireEvent.click(within(audioDialog).getByRole('button', { name: 'Auto-Play on Select' }));
+    expect(props.onToggleAutoPlay).toHaveBeenCalledTimes(1);
+
+    const subModeGroup = screen.getByRole('group', { name: 'Scales Sub-Mode' });
+    fireEvent.click(within(subModeGroup).getByRole('button', { name: 'Practice' }));
+    expect(props.onChangeSubMode).toHaveBeenCalledWith('practice');
+  });
+
+  it('switches between Free and Routines via the toolbar Mode control in Practice sub-mode', () => {
     const onChangePracticeMode = vi.fn();
-    const { rerender, props } = renderPracticeView({
+    const { rerender, props } = renderScalesView({
+      subMode: 'practice',
       practiceMode: 'free',
       onChangePracticeMode,
     });
 
     const modeGroup = screen.getByRole('group', { name: 'Practice Mode' });
     expect(
-      within(modeGroup).getByRole('button', { name: 'Free Practice' }).getAttribute('aria-pressed'),
+      within(modeGroup).getByRole('button', { name: 'Free' }).getAttribute('aria-pressed'),
     ).toBe('true');
     expect(screen.getByLabelText('Free Practice Player')).toBeTruthy();
     const freeFretboard = screen.getByLabelText('Free Practice Fretboard');
-    const toolbar = screen.getByLabelText('Practice Controls');
+    const toolbar = screen.getByLabelText('Scales Controls');
     const freeControls = screen.getByLabelText('Free Practice Playback Controls');
     expect(
       freeFretboard.compareDocumentPosition(toolbar) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -125,12 +202,12 @@ describe('PracticeView', () => {
     fireEvent.click(within(modeGroup).getByRole('button', { name: 'Routines' }));
     expect(onChangePracticeMode).toHaveBeenCalledWith('routine');
 
-    rerender(<PracticeView {...props} practiceMode="routine" />);
+    rerender(<ScalesView {...props} subMode="practice" practiceMode="routine" />);
     expect(screen.getByLabelText('Practice Routine Player')).toBeTruthy();
     expect(screen.getByLabelText('Select Routine')).toBeTruthy();
 
     const fretboard = screen.getByLabelText('Practice Routine Fretboard');
-    const routineToolbar = screen.getByLabelText('Practice Controls');
+    const routineToolbar = screen.getByLabelText('Scales Controls');
     const controls = screen.getByLabelText('Routine Playback Controls');
     expect(
       fretboard.compareDocumentPosition(routineToolbar) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -140,9 +217,12 @@ describe('PracticeView', () => {
     ).toBeTruthy();
   });
 
-  it('updates pattern type (preserving direction), direction, and scale playback order from the top toolbar', () => {
+  it('updates pattern type (preserving direction), direction, and scale playback order from the Practice toolbar', () => {
     const onChangeFreePracticeConfig = vi.fn();
-    const { rerender, props } = renderPracticeView({ onChangeFreePracticeConfig });
+    const { rerender, props } = renderScalesView({
+      subMode: 'practice',
+      onChangeFreePracticeConfig,
+    });
 
     fireEvent.change(screen.getByLabelText('Scale Playback Order'), {
       target: { value: 'thirds' },
@@ -167,8 +247,9 @@ describe('PracticeView', () => {
     });
 
     rerender(
-      <PracticeView
+      <ScalesView
         {...props}
+        subMode="practice"
         freePracticeConfig={{ ...DEFAULT_FREE_PRACTICE_CONFIG, category: 'spider' }}
       />,
     );
@@ -182,7 +263,8 @@ describe('PracticeView', () => {
     const onToggleCountIn = vi.fn();
     const onToggleGuideTone = vi.fn();
 
-    renderPracticeView({
+    renderScalesView({
+      subMode: 'practice',
       onChangeTimeSig,
       onChangeSubdivision,
       onToggleAccentBeat1,
@@ -229,7 +311,8 @@ describe('PracticeView', () => {
   });
 
   it('opens the Practice Options popover downward when no routines remain and allows toolbar wrapping', () => {
-    renderPracticeView({
+    renderScalesView({
+      subMode: 'practice',
       practiceMode: 'routine',
       routines: [],
       activeRoutine: null,
@@ -237,7 +320,7 @@ describe('PracticeView', () => {
       currentRoutineSegment: null,
     });
 
-    const toolbar = screen.getByLabelText('Practice Controls');
+    const toolbar = screen.getByLabelText('Scales Controls');
     expect(toolbar.classList.contains('flex-wrap')).toBe(true);
     expect(toolbar.classList.contains('lg:flex-nowrap')).toBe(true);
 
@@ -252,7 +335,8 @@ describe('PracticeView', () => {
     const onDeleteRoutine = vi.fn();
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
 
-    renderPracticeView({
+    renderScalesView({
+      subMode: 'practice',
       practiceMode: 'routine',
       onDuplicateRoutine,
       onDeleteRoutine,
@@ -275,7 +359,8 @@ describe('PracticeView', () => {
     const onUpdateRoutine = vi.fn();
     const onChangePracticeMode = vi.fn();
 
-    renderPracticeView({
+    renderScalesView({
+      subMode: 'practice',
       practiceMode: 'free',
       bpm: 132,
       freePracticeConfig: {
@@ -308,9 +393,9 @@ describe('PracticeView', () => {
     expect(onChangePracticeMode).toHaveBeenCalledWith('routine');
   });
 
-  it('invokes onToggleShowFretNumbers when clicking Show Fret Numbers on the Practice fretboard', () => {
+  it('invokes onToggleShowFretNumbers when clicking Show Fret Numbers on the Scales fretboard', () => {
     const onToggleShowFretNumbers = vi.fn();
-    renderPracticeView({ onToggleShowFretNumbers });
+    renderScalesView({ subMode: 'practice', onToggleShowFretNumbers });
 
     const showBtn = screen.getByRole('button', { name: 'Show Fret Numbers' });
     expect(showBtn.getAttribute('aria-pressed')).toBe('false');
