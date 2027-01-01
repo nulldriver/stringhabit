@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added a dedicated **Chords** tab (`#/chords`) with **Learn** and **Practice** sub-modes:
+  - **Chords — Learn (Chord Explorer & Voicings):** Interactive 6-string fretboard (`Frets 0–15`) with open (`○`) / muted (`×`) string markers, root and chord-tone pucks, **Fingers / Notes / Intervals** display switch, **Peek All Voicings**, synchronized vertical SVG chord box diagram with barre arcs, clickable chord formula pills to audition individual tones, 12 chromatic roots, 10 chord qualities (**Major**, **Minor**, **7**, **maj7**, **m7**, **sus2**, **sus4**, **add9**, **dim**, **5 (Power)**), Open + movable **CAGED** voicing navigation and thumbnail strip, and **Strum** (`Space`) / **Arpeggio** Web Audio playback with configurable strum speed.
+  - **Chords — Practice (Chord Switching & Progressions):** Metronome-synced chord switching deck with beat-synced fretboard + translucent next-chord ghost rings, side-by-side **Now Playing** and **Next Up** vertical chord diagrams with beat countdown, beat indicator pads, progression timeline presets (**Pop I–V–vi–IV**, **Classic I–IV–V**, **50s I–vi–IV–V**, **Jazz ii–V–I**, **Minor i–VI–III–VII**, **2-Chord Switch**), **Custom Chord Drill** builder modal (2–8 slots + quick 2-chord drills), **Bars / Chord** selector (`1`, `2`, `4`), live BPM slider/steppers/**Tap Tempo**, **Auto-Strum Guide**, **1-Bar Count-in**, and optional **Tempo Ramp**.
+
+### Changed
+
+- Updated top-bar navigation to 6 tabs (**Practice**, **Chords**, **Learn**, **Test**, **Tuner**, **Metronome**) with a distinct teal indicator light for **Chords** and live background pulse when chord practice is running.
+
 ## [2.5.0] - 2026-12-31
 
 ### Added

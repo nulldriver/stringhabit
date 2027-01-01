@@ -229,4 +229,30 @@ describe('Fretboard-first layout and Show Fret Numbers across Practice, Learn, a
       within(reopened).getByText('Fender Stratocaster (Rosewood) · Rosewood · White Dots'),
     ).toBeTruthy();
   });
+
+  it('navigates to Chords tab, switches between Learn and Practice, and shares fretboard settings', () => {
+    render(<App initialView="chords" />);
+
+    expect(screen.getByRole('tab', { name: 'Chords' }).getAttribute('aria-selected')).toBe('true');
+    const learnBoard = screen.getByLabelText('Chord Explorer Fretboard');
+    expect(learnBoard).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show Fret Numbers' }));
+    expect(screen.getByText('15')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Settings' }));
+    const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Les Paul Custom/ }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+
+    expect(learnBoard.querySelector('.fretboard-wood')?.getAttribute('data-wood')).toBe('ebony');
+    expect(learnBoard.querySelector('.fretboard-wood')?.getAttribute('data-inlay')).toBe(
+      'mop-blocks',
+    );
+
+    const subModeGroup = screen.getByRole('group', { name: 'Chords Sub-Mode' });
+    fireEvent.click(within(subModeGroup).getByRole('button', { name: 'Practice' }));
+    expect(screen.getByLabelText('Chord Practice Fretboard')).toBeTruthy();
+    expect(screen.getByLabelText('Chord Practice Deck')).toBeTruthy();
+  });
 });

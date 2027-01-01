@@ -756,6 +756,88 @@
   z-index: 6;
 }
 
+/* Chords fretboard pucks, ghost rings, and open/muted string status */
+.note-puck.chord-root {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  color: #0f131a;
+  border: 2px solid #fef3c7;
+  box-shadow:
+    0 0 20px var(--amber-glow),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+  z-index: 6;
+}
+
+.note-puck.chord-tone {
+  background: #f3f6fc;
+  color: #0f131a;
+  border: 1.5px solid rgba(15, 23, 42, 0.28);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  z-index: 5;
+}
+
+.note-puck.chord-open {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  border: 2px solid #34d399;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.25);
+  z-index: 5;
+}
+
+.chord-ghost-ring {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 2px dashed rgba(56, 189, 248, 0.78);
+  background: rgba(56, 189, 248, 0.14);
+  color: #bae6fd;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.chord-voicing-ghost {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(56, 189, 248, 0.5);
+  background: rgba(56, 189, 248, 0.1);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.string-status-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1;
+  flex-shrink: 0;
+  z-index: 4;
+}
+
+.string-status-indicator.open {
+  color: #34d399;
+}
+
+.string-status-indicator.muted {
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid rgba(148, 163, 184, 0.5);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  opacity: 1;
+}
+
 /* Dialog backdrop */
 .app-dialog::backdrop {
   background: rgba(0, 0, 0, 0.65);

@@ -1,6 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { guitarAudio } from '../engine/audio';
 import {
+  DEFAULT_CUSTOM_PROGRESSION,
+  DEFAULT_TEMPO_RAMP_CONFIG,
+  isChordProgressionPresetId,
+  isChordQualityId,
+  sanitizeCustomProgression,
+  sanitizeTempoRampConfig,
+  type ChordProgressionPresetId,
+  type ChordQualityId,
+  type CustomChordSlot,
+  type TempoRampConfig,
+} from '../engine/chords';
+import {
   DEFAULT_FREE_PRACTICE_CONFIG,
   sanitizeFreePracticeConfig,
   type FreePracticeConfig,
@@ -17,10 +29,13 @@ import {
   isFretboardInlayId,
   isFretboardWoodId,
   isGuitarBuildPresetId,
+  type ChordDisplayMode,
+  type ChordsSubMode,
   type FretboardInlayId,
   type FretboardWoodId,
   type PracticeMode,
   type QuizType,
+  type StrumSpeed,
   type SubdivisionValue,
   type TimeSignatureId,
   type TuningPresetId,
@@ -51,6 +66,18 @@ export interface StringHabitPrefs {
   readonly practiceMode: PracticeMode;
   readonly freePractice: FreePracticeConfig;
   readonly freePracticeLoop: boolean;
+  readonly chordsSubMode: ChordsSubMode;
+  readonly chordsRootPc: number;
+  readonly chordsQuality: ChordQualityId;
+  readonly chordsDisplayMode: ChordDisplayMode;
+  readonly chordsStrumSpeed: StrumSpeed;
+  readonly chordsAutoPlay: boolean;
+  readonly chordsPracticePreset: ChordProgressionPresetId;
+  readonly chordsPracticeKeyPc: number;
+  readonly chordsPracticeBarsPerChord: 1 | 2 | 4;
+  readonly chordsCustomProgression: CustomChordSlot[];
+  readonly chordsPracticeLoop: boolean;
+  readonly chordsTempoRamp: TempoRampConfig;
 }
 
 const DEFAULT_PREFS: StringHabitPrefs = {
@@ -75,6 +102,18 @@ const DEFAULT_PREFS: StringHabitPrefs = {
   practiceMode: 'free',
   freePractice: DEFAULT_FREE_PRACTICE_CONFIG,
   freePracticeLoop: true,
+  chordsSubMode: 'learn',
+  chordsRootPc: 7,
+  chordsQuality: 'major',
+  chordsDisplayMode: 'fingers',
+  chordsStrumSpeed: 'medium',
+  chordsAutoPlay: true,
+  chordsPracticePreset: 'pop-1-5-6-4',
+  chordsPracticeKeyPc: 7,
+  chordsPracticeBarsPerChord: 2,
+  chordsCustomProgression: DEFAULT_CUSTOM_PROGRESSION,
+  chordsPracticeLoop: true,
+  chordsTempoRamp: DEFAULT_TEMPO_RAMP_CONFIG,
 };
 
 function normalizeFretboardInlay(value: unknown): FretboardInlayId {
@@ -189,6 +228,41 @@ function loadPrefs(): StringHabitPrefs {
     const freePracticeLoop =
       typeof saved.freePracticeLoop === 'boolean' ? saved.freePracticeLoop : true;
 
+    const chordsSubMode: ChordsSubMode = saved.chordsSubMode === 'practice' ? 'practice' : 'learn';
+    const chordsRootPc =
+      typeof saved.chordsRootPc === 'number' && Number.isFinite(saved.chordsRootPc)
+        ? ((Math.round(saved.chordsRootPc) % 12) + 12) % 12
+        : DEFAULT_PREFS.chordsRootPc;
+    const chordsQuality: ChordQualityId = isChordQualityId(saved.chordsQuality)
+      ? saved.chordsQuality
+      : DEFAULT_PREFS.chordsQuality;
+    const chordsDisplayMode: ChordDisplayMode =
+      saved.chordsDisplayMode === 'notes' || saved.chordsDisplayMode === 'intervals'
+        ? saved.chordsDisplayMode
+        : 'fingers';
+    const chordsStrumSpeed: StrumSpeed =
+      saved.chordsStrumSpeed === 'slow' || saved.chordsStrumSpeed === 'fast'
+        ? saved.chordsStrumSpeed
+        : 'medium';
+    const chordsAutoPlay = typeof saved.chordsAutoPlay === 'boolean' ? saved.chordsAutoPlay : true;
+    const chordsPracticePreset: ChordProgressionPresetId = isChordProgressionPresetId(
+      saved.chordsPracticePreset,
+    )
+      ? saved.chordsPracticePreset
+      : DEFAULT_PREFS.chordsPracticePreset;
+    const chordsPracticeKeyPc =
+      typeof saved.chordsPracticeKeyPc === 'number' && Number.isFinite(saved.chordsPracticeKeyPc)
+        ? ((Math.round(saved.chordsPracticeKeyPc) % 12) + 12) % 12
+        : DEFAULT_PREFS.chordsPracticeKeyPc;
+    const chordsPracticeBarsPerChord: 1 | 2 | 4 =
+      saved.chordsPracticeBarsPerChord === 1 || saved.chordsPracticeBarsPerChord === 4
+        ? saved.chordsPracticeBarsPerChord
+        : 2;
+    const chordsCustomProgression = sanitizeCustomProgression(saved.chordsCustomProgression);
+    const chordsPracticeLoop =
+      typeof saved.chordsPracticeLoop === 'boolean' ? saved.chordsPracticeLoop : true;
+    const chordsTempoRamp = sanitizeTempoRampConfig(saved.chordsTempoRamp);
+
     return {
       selectedStrings: selectedStrings.length > 0 ? selectedStrings : [6],
       noteFilter,
@@ -211,6 +285,18 @@ function loadPrefs(): StringHabitPrefs {
       practiceMode,
       freePractice,
       freePracticeLoop,
+      chordsSubMode,
+      chordsRootPc,
+      chordsQuality,
+      chordsDisplayMode,
+      chordsStrumSpeed,
+      chordsAutoPlay,
+      chordsPracticePreset,
+      chordsPracticeKeyPc,
+      chordsPracticeBarsPerChord,
+      chordsCustomProgression,
+      chordsPracticeLoop,
+      chordsTempoRamp,
     };
   } catch {
     return DEFAULT_PREFS;

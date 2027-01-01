@@ -1,9 +1,33 @@
 {
   "projectId": "10586414876327639813",
+  "chordsProjectId": "6383125950104374159",
+  "chordsProjectUrl": "https://stitch.withgoogle.com/projects/6383125950104374159",
+  "chordsDesignSystemAssetId": "assets/6404500419060649948",
   "title": "StringHabit",
   "deviceType": "DESKTOP",
-  "lastSyncTime": "2026-12-31T22:27:36.676428Z",
-  "screens": [],
+  "lastSyncTime": "2027-01-01T13:20:00Z",
+  "screens": [
+    {
+      "id": "cb570ac0f49d469093564144e92e3102",
+      "slug": "chords-learn",
+      "title": "StringHabit — Chord Explorer",
+      "deviceType": "DESKTOP",
+      "htmlFile": "projects/6383125950104374159/files/9c0b72f1fca6466aae83a7b7e608cbe7",
+      "screenshotFile": "projects/6383125950104374159/files/247eff1df8c04b8ea9f4af708ded8e2f",
+      "localHtml": ".stitch/designs/chords-learn.html",
+      "localScreenshot": ".stitch/designs/chords-learn.png"
+    },
+    {
+      "id": "963ae30efb8b4d68adc8ea75795a1027",
+      "slug": "chords-practice",
+      "title": "StringHabit — Chords Practice",
+      "deviceType": "DESKTOP",
+      "htmlFile": "projects/6383125950104374159/files/d8305fec912e46c88dd98066b08990c1",
+      "screenshotFile": "projects/6383125950104374159/files/ee7fa3521c66424392a74df36f8c728d",
+      "localHtml": null,
+      "localScreenshot": null
+    }
+  ],
   "designSystem": {
     "assetId": "canvas_node_node_assets_b59feaaa773b4e218b29b63cbf5ed14e",
     "nodeId": "node_assets_b59feaaa773b4e218b29b63cbf5ed14e",

@@ -8,8 +8,11 @@ import {
   type TunerStringTarget,
 } from '../engine/theory';
 
-export type AppView = 'practice' | 'learn' | 'test' | 'tuner' | 'metronome';
+export type AppView = 'practice' | 'chords' | 'learn' | 'test' | 'tuner' | 'metronome';
 export type PracticeMode = 'free' | 'routine';
+export type ChordsSubMode = 'learn' | 'practice';
+export type ChordDisplayMode = 'fingers' | 'notes' | 'intervals';
+export type StrumSpeed = 'slow' | 'medium' | 'fast';
 export type QuizType = 'mixed' | 'fret-to-note' | 'note-to-fret';
 export type TuningPresetId = 'standard' | 'dropd' | 'halfdown' | 'openg';
 export type TimeSignatureId = '4/4' | '3/4' | '6/8' | '2/4';
@@ -219,6 +222,12 @@ export const APP_TABS: readonly AppTabItem[] = [
     brandTag: 'Practice',
   },
   {
+    id: 'chords',
+    label: 'Chords',
+    dotClass: 'bg-teal shadow-[0_0_8px_var(--color-teal)]',
+    brandTag: 'Chords',
+  },
+  {
     id: 'learn',
     label: 'Learn',
     dotClass: 'bg-amber shadow-[0_0_8px_var(--color-amber)]',
@@ -272,6 +281,34 @@ export const PRACTICE_MODE_OPTIONS: readonly {
   { value: 'free', label: 'Free Practice' },
   { value: 'routine', label: 'Routines' },
 ];
+
+export const CHORDS_SUBMODE_OPTIONS: readonly {
+  readonly value: ChordsSubMode;
+  readonly label: string;
+}[] = [
+  { value: 'learn', label: 'Learn' },
+  { value: 'practice', label: 'Practice' },
+];
+
+export const CHORD_DISPLAY_OPTIONS: readonly {
+  readonly value: ChordDisplayMode;
+  readonly label: string;
+}[] = [
+  { value: 'fingers', label: 'Fingers' },
+  { value: 'notes', label: 'Notes' },
+  { value: 'intervals', label: 'Intervals' },
+];
+
+export const STRUM_SPEED_OPTIONS: readonly {
+  readonly value: StrumSpeed;
+  readonly label: string;
+}[] = [
+  { value: 'slow', label: 'Slow' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'fast', label: 'Fast' },
+];
+
+export const BARS_PER_CHORD_OPTIONS: readonly (1 | 2 | 4)[] = [1, 2, 4];
 
 export const NOTE_FILTER_OPTIONS: readonly {
   readonly value: NoteFilter;
@@ -465,6 +502,10 @@ export const QUICK_GUIDE_ITEMS: readonly QuickGuideItem[] = [
   {
     title: 'Practice Mode',
     body: 'Open Practice for Free Practice (pick any scale or finger warmup, key, direction, tempo, and loop to start immediately) or switch to Routines to run multi-step, multi-tempo saved routines like Morning Warmup with beat-synced fretboard notes and optional Peek Notes.',
+  },
+  {
+    title: 'Chords Mode',
+    body: 'Explore open and movable CAGED chord voicings with vertical chord diagrams, chord formula auditioning, Strum/Arpeggio audio, and metronome-synced chord switching drills with look-ahead previews and tempo ramping.',
   },
   {
     title: 'Select Strings',

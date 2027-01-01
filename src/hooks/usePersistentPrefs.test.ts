@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { guitarAudio } from '../engine/audio';
+import { DEFAULT_CUSTOM_PROGRESSION, DEFAULT_TEMPO_RAMP_CONFIG } from '../engine/chords';
 import { DEFAULT_FREE_PRACTICE_CONFIG } from '../engine/patterns';
 import { usePersistentPrefs } from './usePersistentPrefs';
 
@@ -44,6 +45,18 @@ describe('usePersistentPrefs', () => {
       practiceMode: 'free',
       freePractice: DEFAULT_FREE_PRACTICE_CONFIG,
       freePracticeLoop: true,
+      chordsSubMode: 'learn',
+      chordsRootPc: 7,
+      chordsQuality: 'major',
+      chordsDisplayMode: 'fingers',
+      chordsStrumSpeed: 'medium',
+      chordsAutoPlay: true,
+      chordsPracticePreset: 'pop-1-5-6-4',
+      chordsPracticeKeyPc: 7,
+      chordsPracticeBarsPerChord: 2,
+      chordsCustomProgression: DEFAULT_CUSTOM_PROGRESSION,
+      chordsPracticeLoop: true,
+      chordsTempoRamp: DEFAULT_TEMPO_RAMP_CONFIG,
     });
     expect(guitarAudio.setEnabled).toHaveBeenCalledWith(true);
   });
