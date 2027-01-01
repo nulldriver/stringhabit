@@ -95,6 +95,12 @@ describe('scales engine', () => {
     expect(dHarmNeckLabels.has('B♭')).toBe(true);
     expect(dHarmNeckLabels.has('C♯')).toBe(true);
     expect(dHarmNeckLabels.has('D♭')).toBe(false);
+
+    // Double accidentals preserve the degree letter, matching spellChordTone
+    const gSharpHarmFormula = getScaleFormula(8, 'harmonic-minor', 'sharp');
+    expect(gSharpHarmFormula[6].noteName).toBe('F♯♯');
+    const eFlatBluesFormula = getScaleFormula(3, 'blues', 'flat');
+    expect(eFlatBluesFormula[3].noteName).toBe('B♭♭');
   });
 
   it('assigns strictly increasing finger numbers per string across all wide-span positions', () => {
