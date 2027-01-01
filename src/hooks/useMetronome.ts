@@ -33,6 +33,7 @@ interface UseMetronomeParams {
   readonly subdivision: SubdivisionValue;
   readonly accentBeat1: boolean;
   readonly onBpmChange: (bpm: number) => void;
+  readonly onScheduleTick?: (tick: MetronomeTick) => void;
   readonly onVisualTick?: (tick: MetronomeTick) => void;
 }
 
@@ -44,6 +45,7 @@ export function useMetronome({
   subdivision,
   accentBeat1,
   onBpmChange,
+  onScheduleTick,
   onVisualTick,
 }: UseMetronomeParams) {
   const [isRunning, setIsRunning] = useState(false);
@@ -54,6 +56,7 @@ export function useMetronome({
   const timeSigRef = useRef(timeSignature);
   const subdivRef = useRef(subdivision);
   const accentRef = useRef(accentBeat1);
+  const onScheduleTickRef = useRef(onScheduleTick);
   const onVisualTickRef = useRef(onVisualTick);
 
   const nextStepTimeRef = useRef(0);
@@ -61,6 +64,7 @@ export function useMetronome({
   const schedulerIdRef = useRef<number | null>(null);
   const rafIdRef = useRef<number | null>(null);
   const sessionIdRef = useRef(0);
+  const stopAtTimeRef = useRef<number | null>(null);
   const visualQueueRef = useRef<VisualBeatEvent[]>([]);
   const tapTimesRef = useRef<number[]>([]);
 
@@ -68,6 +72,7 @@ export function useMetronome({
   timeSigRef.current = timeSignature;
   subdivRef.current = subdivision;
   accentRef.current = accentBeat1;
+  onScheduleTickRef.current = onScheduleTick;
   onVisualTickRef.current = onVisualTick;
 
   const stopLoops = useCallback(() => {
@@ -81,6 +86,7 @@ export function useMetronome({
       rafIdRef.current = null;
     }
     visualQueueRef.current = [];
+    stopAtTimeRef.current = null;
     guitarAudio.cancelScheduledClicks?.();
   }, []);
 
@@ -102,14 +108,41 @@ export function useMetronome({
 
     guitarAudio.scheduleMetronomeClick(when, accentLevel);
 
-    visualQueueRef.current.push({
+    const event: MetronomeTick = {
       time: when,
       beatIndex,
       isSubdivision: isSub,
       subIndex,
       beatsPerBar: beats,
       stepInBar: stepIndex,
-    });
+    };
+
+    visualQueueRef.current.push(event);
+    onScheduleTickRef.current?.(event);
+  }, []);
+
+  const stop = useCallback(() => {
+    runningRef.current = false;
+    stopLoops();
+    setIsRunning(false);
+    setActiveBeatIndex(-1);
+  }, [stopLoops]);
+
+  const scheduleStopAt = useCallback((boundaryTime: number) => {
+    stopAtTimeRef.current = boundaryTime;
+    if (schedulerIdRef.current !== null) {
+      window.clearInterval(schedulerIdRef.current);
+      schedulerIdRef.current = null;
+    }
+    guitarAudio.cancelScheduledClicks?.(boundaryTime - 0.001);
+    const queue = visualQueueRef.current;
+    let writeIdx = 0;
+    for (let i = 0; i < queue.length; i++) {
+      if (queue[i].time <= boundaryTime + 0.0005) {
+        queue[writeIdx++] = queue[i];
+      }
+    }
+    queue.length = writeIdx;
   }, []);
 
   const start = useCallback(() => {
@@ -128,16 +161,32 @@ export function useMetronome({
       const audioCtx = guitarAudio.ensureClockContext();
       if (!audioCtx) return;
 
-      while (nextStepTimeRef.current < audioCtx.currentTime + SCHEDULE_AHEAD_SEC) {
+      // Recover cleanly from a long main-thread stall/sleep instead of scheduling an overdue burst
+      if (nextStepTimeRef.current < audioCtx.currentTime) {
+        nextStepTimeRef.current = audioCtx.currentTime + 0.04;
+      }
+
+      while (
+        stopAtTimeRef.current === null &&
+        nextStepTimeRef.current < audioCtx.currentTime + SCHEDULE_AHEAD_SEC
+      ) {
         const beats = TIME_SIGNATURE_MAP[timeSigRef.current].beats;
         const totalSteps = beats * subdivRef.current;
         const step = nextStepIndexRef.current % totalSteps;
-
-        scheduleStep(step, nextStepTimeRef.current);
+        const scheduledTime = nextStepTimeRef.current;
 
         const secPerBeat = 60 / bpmRef.current;
-        nextStepTimeRef.current += secPerBeat / subdivRef.current;
+        nextStepTimeRef.current = scheduledTime + secPerBeat / subdivRef.current;
         nextStepIndexRef.current = (step + 1) % totalSteps;
+
+        scheduleStep(step, scheduledTime);
+        if (
+          !runningRef.current ||
+          sessionIdRef.current !== sessionId ||
+          stopAtTimeRef.current !== null
+        ) {
+          break;
+        }
       }
     }, LOOKAHEAD_MS);
 
@@ -149,30 +198,33 @@ export function useMetronome({
         let latestBeat: number | null = null;
         while (visualQueueRef.current.length > 0 && visualQueueRef.current[0].time <= now + 0.01) {
           const event = visualQueueRef.current.shift()!;
-          if (!event.isSubdivision) {
+          const isStopBoundary =
+            stopAtTimeRef.current !== null && event.time >= stopAtTimeRef.current - 0.0005;
+          if (!event.isSubdivision && !isStopBoundary) {
             latestBeat = event.beatIndex;
           }
-          if (now - event.time <= OVERDUE_THRESHOLD_SEC) {
+          if (isStopBoundary || now - event.time <= OVERDUE_THRESHOLD_SEC) {
             onVisualTickRef.current?.(event);
             if (!runningRef.current || sessionIdRef.current !== sessionId) return;
+          }
+          if (isStopBoundary) {
+            stop();
+            return;
           }
         }
         if (latestBeat !== null) {
           setActiveBeatIndex(latestBeat);
+        }
+        if (stopAtTimeRef.current !== null && now >= stopAtTimeRef.current) {
+          stop();
+          return;
         }
       }
       if (!runningRef.current || sessionIdRef.current !== sessionId) return;
       rafIdRef.current = requestAnimationFrame(visualTick);
     };
     rafIdRef.current = requestAnimationFrame(visualTick);
-  }, [scheduleStep, stopLoops]);
-
-  const stop = useCallback(() => {
-    runningRef.current = false;
-    stopLoops();
-    setIsRunning(false);
-    setActiveBeatIndex(-1);
-  }, [stopLoops]);
+  }, [scheduleStep, stop, stopLoops]);
 
   const restartWithBpm = useCallback(
     (next: number) => {
@@ -271,6 +323,7 @@ export function useMetronome({
     start,
     toggleRunning,
     stop,
+    scheduleStopAt,
     restartWithBpm,
     transitionBpmAt,
     setBpm,

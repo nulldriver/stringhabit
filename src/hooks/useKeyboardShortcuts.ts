@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
-import type { AppView } from '../data/presets';
+import type { AppView, ChordsSubMode } from '../data/presets';
 
 interface UseKeyboardShortcutsParams {
   readonly activeView: AppView;
   readonly dialogOpen: boolean;
   readonly testAnswered: boolean;
+  readonly chordsSubMode?: ChordsSubMode;
   readonly onToggleLearn: () => void;
   readonly onStepLearn: () => void;
   readonly onNextQuiz: () => void;
@@ -13,12 +14,19 @@ interface UseKeyboardShortcutsParams {
   readonly onToggleRoutine?: () => void;
   readonly onNextRoutineStep?: () => void;
   readonly onPrevRoutineStep?: () => void;
+  readonly onStrumChord?: () => void;
+  readonly onPrevChordVoicing?: () => void;
+  readonly onNextChordVoicing?: () => void;
+  readonly onToggleChordPractice?: () => void;
+  readonly onPrevPracticeChord?: () => void;
+  readonly onNextPracticeChord?: () => void;
 }
 
 export function useKeyboardShortcuts({
   activeView,
   dialogOpen,
   testAnswered,
+  chordsSubMode = 'learn',
   onToggleLearn,
   onStepLearn,
   onNextQuiz,
@@ -27,6 +35,12 @@ export function useKeyboardShortcuts({
   onToggleRoutine,
   onNextRoutineStep,
   onPrevRoutineStep,
+  onStrumChord,
+  onPrevChordVoicing,
+  onNextChordVoicing,
+  onToggleChordPractice,
+  onPrevPracticeChord,
+  onNextPracticeChord,
 }: UseKeyboardShortcutsParams): void {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -39,6 +53,12 @@ export function useKeyboardShortcuts({
         e.preventDefault();
         if (activeView === 'practice' && onToggleRoutine) {
           onToggleRoutine();
+        } else if (
+          activeView === 'chords' &&
+          chordsSubMode === 'practice' &&
+          onToggleChordPractice
+        ) {
+          onToggleChordPractice();
         } else {
           onToggleMetronome();
         }
@@ -88,6 +108,34 @@ export function useKeyboardShortcuts({
           e.preventDefault();
           onPrevRoutineStep();
         }
+      } else if (activeView === 'chords') {
+        if (chordsSubMode === 'learn') {
+          if (e.code === 'Space' && !isButtonFocused && onStrumChord) {
+            e.preventDefault();
+            if (!e.repeat) {
+              onStrumChord();
+            }
+          } else if (e.code === 'ArrowRight' && onNextChordVoicing) {
+            e.preventDefault();
+            onNextChordVoicing();
+          } else if (e.code === 'ArrowLeft' && onPrevChordVoicing) {
+            e.preventDefault();
+            onPrevChordVoicing();
+          }
+        } else {
+          if (e.code === 'Space' && !isButtonFocused && onToggleChordPractice) {
+            e.preventDefault();
+            if (!e.repeat) {
+              onToggleChordPractice();
+            }
+          } else if (e.code === 'ArrowRight' && onNextPracticeChord) {
+            e.preventDefault();
+            onNextPracticeChord();
+          } else if (e.code === 'ArrowLeft' && onPrevPracticeChord) {
+            e.preventDefault();
+            onPrevPracticeChord();
+          }
+        }
       }
     };
 
@@ -97,6 +145,7 @@ export function useKeyboardShortcuts({
     activeView,
     dialogOpen,
     testAnswered,
+    chordsSubMode,
     onToggleLearn,
     onStepLearn,
     onNextQuiz,
@@ -105,5 +154,11 @@ export function useKeyboardShortcuts({
     onToggleRoutine,
     onNextRoutineStep,
     onPrevRoutineStep,
+    onStrumChord,
+    onPrevChordVoicing,
+    onNextChordVoicing,
+    onToggleChordPractice,
+    onPrevPracticeChord,
+    onNextPracticeChord,
   ]);
 }

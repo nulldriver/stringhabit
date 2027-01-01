@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppFooter } from './components/AppFooter';
+import { ChordsView } from './components/ChordsView';
 import { FilterToolbar } from './components/FilterToolbar';
 import { FretboardStage } from './components/FretboardStage';
 import { LearnDeck } from './components/LearnDeck';
@@ -9,8 +10,21 @@ import { SettingsModal } from './components/SettingsModal';
 import { TestDeck } from './components/TestDeck';
 import { TopBar } from './components/TopBar';
 import { TunerView } from './components/TunerView';
-import { GUITAR_BUILD_PRESETS, type AppView, type PracticeMode } from './data/presets';
+import {
+  GUITAR_BUILD_PRESETS,
+  type AppView,
+  type ChordsSubMode,
+  type PracticeMode,
+} from './data/presets';
+import { guitarAudio } from './engine/audio';
+import {
+  buildProgressionChords,
+  getChordAccidentalStyle,
+  getChordVoicings,
+  type ChordQualityId,
+} from './engine/chords';
 import type { FretNote } from './engine/theory';
+import { useChordPractice } from './hooks/useChordPractice';
 import { useFreePractice } from './hooks/useFreePractice';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useLearnDrill } from './hooks/useLearnDrill';
@@ -29,6 +43,7 @@ function parseHashView(fallback: AppView): AppView {
   const hash = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
   if (
     hash === 'practice' ||
+    hash === 'chords' ||
     hash === 'test' ||
     hash === 'tuner' ||
     hash === 'metronome' ||
@@ -53,14 +68,25 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
   const [routinePeekNotes, setRoutinePeekNotes] = useState(false);
   const [routineEditorOpen, setRoutineEditorOpen] = useState(false);
 
+  const [chordAccentBeat1, setChordAccentBeat1] = useState(true);
+  const [chordCountInEnabled, setChordCountInEnabled] = useState(true);
+  const [chordAutoStrumEnabled, setChordAutoStrumEnabled] = useState(true);
+  const [chordVoicingIndex, setChordVoicingIndex] = useState(0);
+  const [chordLearnStrumSeq, setChordLearnStrumSeq] = useState(0);
+  const [chordModalOpen, setChordModalOpen] = useState(false);
+
   const needleRef = useRef<HTMLDivElement | null>(null);
   const levelFillRef = useRef<HTMLDivElement | null>(null);
   const routineTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
   const freePracticeTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
+  const chordPracticeScheduleTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
+  const chordPracticeVisualTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
   const practiceModeRef = useRef<PracticeMode>(prefs.practiceMode);
+  const chordsSubModeRef = useRef<ChordsSubMode>(prefs.chordsSubMode);
   const activeViewRef = useRef<AppView>(activeView);
   activeViewRef.current = activeView;
   practiceModeRef.current = prefs.practiceMode;
+  chordsSubModeRef.current = prefs.chordsSubMode;
 
   const routineLibrary = useRoutineLibrary();
 
@@ -94,6 +120,12 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     [updatePrefs],
   );
 
+  const handleMetronomeScheduleTick = useCallback((tick: MetronomeTick) => {
+    if (activeViewRef.current === 'chords' && chordsSubModeRef.current === 'practice') {
+      chordPracticeScheduleTickRef.current?.(tick);
+    }
+  }, []);
+
   const handleMetronomeVisualTick = useCallback((tick: MetronomeTick) => {
     if (activeViewRef.current === 'practice') {
       if (practiceModeRef.current === 'free') {
@@ -101,6 +133,8 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
       } else {
         routineTickRef.current?.(tick);
       }
+    } else if (activeViewRef.current === 'chords' && chordsSubModeRef.current === 'practice') {
+      chordPracticeVisualTickRef.current?.(tick);
     }
   }, []);
 
@@ -108,9 +142,57 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     bpm: prefs.metroBpm,
     timeSignature: prefs.metroTimeSig,
     subdivision: prefs.metroSubdiv,
-    accentBeat1: activeView === 'practice' ? practiceAccentBeat1 : prefs.metroAccentBeat1,
+    accentBeat1:
+      activeView === 'practice'
+        ? practiceAccentBeat1
+        : activeView === 'chords'
+          ? chordAccentBeat1
+          : prefs.metroAccentBeat1,
     onBpmChange: handleBpmChange,
+    onScheduleTick: handleMetronomeScheduleTick,
     onVisualTick: handleMetronomeVisualTick,
+  });
+
+  const chordAccidentalStyle = useMemo(
+    () => getChordAccidentalStyle(prefs.chordsRootPc, prefs.chordsQuality, prefs.accidentalStyle),
+    [prefs.chordsRootPc, prefs.chordsQuality, prefs.accidentalStyle],
+  );
+
+  const chordVoicings = useMemo(
+    () => getChordVoicings(prefs.chordsRootPc, prefs.chordsQuality, chordAccidentalStyle),
+    [prefs.chordsRootPc, prefs.chordsQuality, chordAccidentalStyle],
+  );
+
+  const chordProgression = useMemo(
+    () =>
+      buildProgressionChords(
+        prefs.chordsPracticePreset,
+        prefs.chordsPracticeKeyPc,
+        prefs.accidentalStyle,
+        prefs.chordsCustomProgression,
+      ),
+    [
+      prefs.chordsPracticePreset,
+      prefs.chordsPracticeKeyPc,
+      prefs.accidentalStyle,
+      prefs.chordsCustomProgression,
+    ],
+  );
+
+  const chordPractice = useChordPractice({
+    chords: chordProgression,
+    bpm: prefs.metroBpm,
+    timeSignature: prefs.metroTimeSig,
+    barsPerChord: prefs.chordsPracticeBarsPerChord,
+    countInEnabled: chordCountInEnabled,
+    autoStrumEnabled: chordAutoStrumEnabled,
+    strumSpeed: prefs.chordsStrumSpeed,
+    loopEnabled: prefs.chordsPracticeLoop,
+    tempoRamp: prefs.chordsTempoRamp,
+    onStartMetronome: metronome.start,
+    onStopMetronome: metronome.stop,
+    onScheduleStopAt: metronome.scheduleStopAt,
+    onTransitionBpm: metronome.transitionBpmAt,
   });
 
   const practiceRoutine = usePracticeRoutine({
@@ -142,8 +224,96 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
 
   routineTickRef.current = practiceRoutine.handleMetronomeTick;
   freePracticeTickRef.current = freePractice.handleMetronomeTick;
+  chordPracticeScheduleTickRef.current = chordPractice.handleScheduleTick;
+  chordPracticeVisualTickRef.current = chordPractice.handleVisualTick;
 
   const practiceRunning = practiceRoutine.isActive || freePractice.isActive;
+  const chordsRunning = chordPractice.isActive;
+
+  const safeChordVoicingIdx = Math.min(chordVoicingIndex, Math.max(0, chordVoicings.length - 1));
+  const activeLearnChordVoicing = chordVoicings[safeChordVoicingIdx] ?? null;
+
+  const strumVoicing = useCallback(
+    (voicing: (typeof chordVoicings)[number] | undefined | null) => {
+      if (!voicing) return;
+      guitarAudio.strum(
+        voicing.notes.map((n) => n.freq),
+        { speed: prefs.chordsStrumSpeed },
+      );
+      setChordLearnStrumSeq((prev) => prev + 1);
+    },
+    [prefs.chordsStrumSpeed],
+  );
+
+  const handleStrumCurrentChord = useCallback(() => {
+    strumVoicing(activeLearnChordVoicing);
+  }, [activeLearnChordVoicing, strumVoicing]);
+
+  const handleArpeggiateCurrentChord = useCallback(() => {
+    if (!activeLearnChordVoicing) return;
+    guitarAudio.arpeggiate(activeLearnChordVoicing.notes.map((n) => n.freq));
+    setChordLearnStrumSeq((prev) => prev + 1);
+  }, [activeLearnChordVoicing]);
+
+  const handleSelectChordRoot = useCallback(
+    (rootPc: number) => {
+      const nextAcc = getChordAccidentalStyle(rootPc, prefs.chordsQuality, prefs.accidentalStyle);
+      const nextVoicings = getChordVoicings(rootPc, prefs.chordsQuality, nextAcc);
+      setChordVoicingIndex(0);
+      updatePrefs({ chordsRootPc: rootPc });
+      if (prefs.chordsAutoPlay && nextVoicings[0]) {
+        strumVoicing(nextVoicings[0]);
+      }
+    },
+    [prefs.chordsQuality, prefs.accidentalStyle, prefs.chordsAutoPlay, strumVoicing, updatePrefs],
+  );
+
+  const handleSelectChordQuality = useCallback(
+    (quality: ChordQualityId) => {
+      const nextAcc = getChordAccidentalStyle(prefs.chordsRootPc, quality, prefs.accidentalStyle);
+      const nextVoicings = getChordVoicings(prefs.chordsRootPc, quality, nextAcc);
+      setChordVoicingIndex(0);
+      updatePrefs({ chordsQuality: quality });
+      if (prefs.chordsAutoPlay && nextVoicings[0]) {
+        strumVoicing(nextVoicings[0]);
+      }
+    },
+    [prefs.chordsRootPc, prefs.accidentalStyle, prefs.chordsAutoPlay, strumVoicing, updatePrefs],
+  );
+
+  const handleSelectChordVoicing = useCallback(
+    (index: number) => {
+      const clamped = Math.max(0, Math.min(chordVoicings.length - 1, index));
+      setChordVoicingIndex(clamped);
+      if (prefs.chordsAutoPlay && chordVoicings[clamped]) {
+        strumVoicing(chordVoicings[clamped]);
+      }
+    },
+    [chordVoicings, prefs.chordsAutoPlay, strumVoicing],
+  );
+
+  const handlePrevChordVoicing = useCallback(() => {
+    if (chordVoicings.length <= 1) return;
+    const prevIdx = (safeChordVoicingIdx - 1 + chordVoicings.length) % chordVoicings.length;
+    handleSelectChordVoicing(prevIdx);
+  }, [chordVoicings.length, safeChordVoicingIdx, handleSelectChordVoicing]);
+
+  const handleNextChordVoicing = useCallback(() => {
+    if (chordVoicings.length <= 1) return;
+    const nextIdx = (safeChordVoicingIdx + 1) % chordVoicings.length;
+    handleSelectChordVoicing(nextIdx);
+  }, [chordVoicings.length, safeChordVoicingIdx, handleSelectChordVoicing]);
+
+  const handleChangeChordsSubMode = useCallback(
+    (nextMode: ChordsSubMode) => {
+      if (nextMode === prefs.chordsSubMode) return;
+      if (nextMode !== 'practice' && chordPractice.isActive) {
+        chordPractice.stop();
+      }
+      updatePrefs({ chordsSubMode: nextMode });
+    },
+    [prefs.chordsSubMode, chordPractice, updatePrefs],
+  );
 
   const handleChangePracticeMode = useCallback(
     (nextMode: PracticeMode) => {
@@ -190,7 +360,18 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
           freePractice.stop();
         }
       }
-      if (nextView === 'practice' && metronome.isRunning && !practiceRunning) {
+      if (nextView !== 'chords') {
+        setChordModalOpen(false);
+        if (chordPractice.isActive) {
+          chordPractice.stop();
+        }
+      }
+      if (
+        (nextView === 'practice' || nextView === 'chords') &&
+        metronome.isRunning &&
+        !practiceRunning &&
+        !chordsRunning
+      ) {
         metronome.stop();
       }
       setActiveView(nextView);
@@ -199,7 +380,16 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
         window.history.replaceState(null, '', nextHash);
       }
     },
-    [learn, tuner, practiceRoutine, freePractice, metronome, practiceRunning],
+    [
+      learn,
+      tuner,
+      practiceRoutine,
+      freePractice,
+      chordPractice,
+      metronome,
+      practiceRunning,
+      chordsRunning,
+    ],
   );
 
   // Sync browser back/forward hash navigation
@@ -256,8 +446,9 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
 
   useKeyboardShortcuts({
     activeView,
-    dialogOpen: settingsOpen || routineEditorOpen,
+    dialogOpen: settingsOpen || routineEditorOpen || chordModalOpen,
     testAnswered: Boolean(quiz.question?.answered),
+    chordsSubMode: prefs.chordsSubMode,
     onToggleLearn: learn.toggleRun,
     onStepLearn: learn.stepNext,
     onNextQuiz: quiz.nextQuestion,
@@ -271,6 +462,12 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
       prefs.practiceMode === 'free'
         ? () => stepFreePracticeTarget(-1)
         : practiceRoutine.prevSegment,
+    onStrumChord: handleStrumCurrentChord,
+    onPrevChordVoicing: handlePrevChordVoicing,
+    onNextChordVoicing: handleNextChordVoicing,
+    onToggleChordPractice: chordPractice.toggleRun,
+    onPrevPracticeChord: chordPractice.prevChord,
+    onNextPracticeChord: chordPractice.nextChord,
   });
 
   const isFretboardView = activeView === 'learn' || activeView === 'test';
@@ -281,12 +478,87 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
         activeView={activeView}
         soundEnabled={prefs.soundEnabled}
         practiceRunning={practiceRunning}
+        chordsRunning={chordsRunning}
         metronomeRunning={metronome.isRunning}
         tunerListening={tuner.isListening}
         onSelectView={handleSelectView}
         onToggleSound={() => updatePrefs({ soundEnabled: !prefs.soundEnabled })}
         onOpenSettings={handleOpenSettings}
       />
+
+      {activeView === 'chords' && (
+        <main>
+          <ChordsView
+            subMode={prefs.chordsSubMode}
+            rootPc={prefs.chordsRootPc}
+            quality={prefs.chordsQuality}
+            voicings={chordVoicings}
+            selectedVoicingIndex={safeChordVoicingIdx}
+            displayMode={prefs.chordsDisplayMode}
+            strumSpeed={prefs.chordsStrumSpeed}
+            autoPlay={prefs.chordsAutoPlay}
+            accidentalStyle={prefs.accidentalStyle}
+            fretboardWood={prefs.fretboardWood}
+            fretboardInlay={prefs.fretboardInlay}
+            showFretNumbers={prefs.showFretNumbers}
+            learnStrumSeq={chordLearnStrumSeq}
+            practicePreset={prefs.chordsPracticePreset}
+            practiceKeyPc={prefs.chordsPracticeKeyPc}
+            practiceBarsPerChord={prefs.chordsPracticeBarsPerChord}
+            practiceChords={chordProgression}
+            currentPracticeChord={chordPractice.currentChord}
+            nextPracticeChord={chordPractice.nextChordItem}
+            practiceState={chordPractice.state}
+            totalBeatsPerChord={chordPractice.totalBeatsPerChord}
+            customProgression={prefs.chordsCustomProgression}
+            bpm={prefs.metroBpm}
+            timeSignature={prefs.metroTimeSig}
+            accentBeat1={chordAccentBeat1}
+            countInEnabled={chordCountInEnabled}
+            autoStrumEnabled={chordAutoStrumEnabled}
+            loopEnabled={prefs.chordsPracticeLoop}
+            tempoRamp={prefs.chordsTempoRamp}
+            metronomeRunning={metronome.isRunning}
+            activeBeatIndex={metronome.activeBeatIndex}
+            onChangeSubMode={handleChangeChordsSubMode}
+            onSelectRoot={handleSelectChordRoot}
+            onSelectQuality={handleSelectChordQuality}
+            onSelectVoicing={handleSelectChordVoicing}
+            onPrevVoicing={handlePrevChordVoicing}
+            onNextVoicing={handleNextChordVoicing}
+            onChangeDisplayMode={(chordsDisplayMode) => updatePrefs({ chordsDisplayMode })}
+            onChangeStrumSpeed={(chordsStrumSpeed) => updatePrefs({ chordsStrumSpeed })}
+            onToggleAutoPlay={() => updatePrefs({ chordsAutoPlay: !prefs.chordsAutoPlay })}
+            onStrum={handleStrumCurrentChord}
+            onArpeggiate={handleArpeggiateCurrentChord}
+            onToggleShowFretNumbers={() => updatePrefs({ showFretNumbers: !prefs.showFretNumbers })}
+            onChangePracticePreset={(chordsPracticePreset) => updatePrefs({ chordsPracticePreset })}
+            onChangePracticeKey={(chordsPracticeKeyPc) => updatePrefs({ chordsPracticeKeyPc })}
+            onChangeBarsPerChord={(chordsPracticeBarsPerChord) =>
+              updatePrefs({ chordsPracticeBarsPerChord })
+            }
+            onSaveCustomProgression={(chordsCustomProgression) =>
+              updatePrefs({
+                chordsCustomProgression,
+                chordsPracticePreset: 'custom',
+              })
+            }
+            onTogglePracticeRun={chordPractice.toggleRun}
+            onRestartPractice={chordPractice.restart}
+            onToggleLoop={() => updatePrefs({ chordsPracticeLoop: !prefs.chordsPracticeLoop })}
+            onSelectPracticeChord={chordPractice.selectChord}
+            onSetBpm={metronome.setBpm}
+            onStepBpm={metronome.stepBpm}
+            onTapTempo={metronome.tapTempo}
+            onChangeTimeSig={(metroTimeSig) => updatePrefs({ metroTimeSig })}
+            onToggleAccentBeat1={() => setChordAccentBeat1((prev) => !prev)}
+            onToggleCountIn={() => setChordCountInEnabled((prev) => !prev)}
+            onToggleAutoStrum={() => setChordAutoStrumEnabled((prev) => !prev)}
+            onChangeTempoRamp={(chordsTempoRamp) => updatePrefs({ chordsTempoRamp })}
+            onModalOpenChange={setChordModalOpen}
+          />
+        </main>
+      )}
 
       {activeView === 'practice' && (
         <main>

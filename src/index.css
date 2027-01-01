@@ -15,6 +15,7 @@
   --color-cyan: #38bdf8;
   --color-emerald: #10b981;
   --color-violet: #a78bfa;
+  --color-teal: #2dd4bf;
   --color-coral: #f43f5e;
 
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -32,6 +33,7 @@
   --cyan-glow: rgba(56, 189, 248, 0.28);
   --emerald-glow: rgba(16, 185, 129, 0.32);
   --violet-glow: rgba(167, 139, 250, 0.3);
+  --teal-glow: rgba(45, 212, 191, 0.3);
   --coral-glow: rgba(244, 63, 94, 0.3);
 }
 

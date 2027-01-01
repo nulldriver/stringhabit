@@ -5,6 +5,7 @@ export interface TopBarProps {
   readonly activeView: AppView;
   readonly soundEnabled: boolean;
   readonly practiceRunning?: boolean;
+  readonly chordsRunning?: boolean;
   readonly metronomeRunning: boolean;
   readonly tunerListening: boolean;
   readonly onSelectView: (view: AppView) => void;
@@ -16,6 +17,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   activeView,
   soundEnabled,
   practiceRunning = false,
+  chordsRunning = false,
   metronomeRunning,
   tunerListening,
   onSelectView,
@@ -25,7 +27,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   const currentTab = APP_TABS.find((t) => t.id === activeView) ?? APP_TABS[0];
 
   return (
-    <header className="bg-surface/85 dark:bg-surface/85 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-white/8 px-4.5 py-3 backdrop-blur-md dark:border-white/8">
+    <header className="bg-surface/85 dark:bg-surface/85 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/8 px-4.5 py-3 backdrop-blur-md dark:border-white/8">
       <button
         type="button"
         onClick={() => onSelectView('learn')}
@@ -114,7 +116,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           const isActive = activeView === tab.id;
           const isLiveDot =
             (tab.id === 'practice' && practiceRunning) ||
-            (tab.id === 'metronome' && metronomeRunning && !practiceRunning) ||
+            (tab.id === 'chords' && chordsRunning) ||
+            (tab.id === 'metronome' && metronomeRunning && !practiceRunning && !chordsRunning) ||
             (tab.id === 'tuner' && tunerListening);
 
           return (
@@ -124,7 +127,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               role="tab"
               aria-selected={isActive}
               onClick={() => onSelectView(tab.id)}
-              className={`inline-flex items-center gap-2 rounded-sm px-4.5 py-1.75 text-[0.88rem] font-semibold transition-all ${
+              className={`inline-flex items-center gap-2 rounded-sm px-3.5 py-1.75 text-[0.88rem] font-semibold transition-all ${
                 isActive
                   ? 'bg-elevated text-ink-primary dark:bg-elevated dark:text-ink-primary shadow-[0_2px_8px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.07)]'
                   : 'text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary bg-transparent'

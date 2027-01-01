@@ -17,6 +17,7 @@ class GuitarAudioEngine {
   private ctx: AudioContext | null = null;
   private enabled = true;
   private readonly activeVoices = new Set<GainNode>();
+  private readonly activeOscillators = new Set<OscillatorNode>();
   private readonly scheduledClicks = new Set<ScheduledClickEntry>();
   private clickNoiseBuf: AudioBuffer | null = null;
 
@@ -113,20 +114,42 @@ class GuitarAudioEngine {
         // Ignore stopped nodes
       }
     }
+    for (const osc of this.activeOscillators) {
+      try {
+        osc.onended = null;
+        osc.stop(now + 0.04);
+      } catch {
+        // Ignore already-stopped oscillators
+      }
+    }
     this.activeVoices.clear();
+    this.activeOscillators.clear();
   }
 
-  public pluck(freq: number, duration = 1.6): void {
+  public pluck(
+    freq: number,
+    duration = 1.6,
+    options?: {
+      readonly delaySec?: number;
+      readonly gainScale?: number;
+      readonly startTime?: number;
+    },
+  ): void {
     const ctx = this.ensureContext();
     if (!ctx || !freq) return;
 
-    const now = ctx.currentTime;
+    const baseTime =
+      options?.startTime !== undefined
+        ? Math.max(ctx.currentTime, options.startTime)
+        : ctx.currentTime;
+    const now = baseTime + Math.max(0, options?.delaySec ?? 0);
+    const gainScale = Math.max(0.05, Math.min(2, options?.gainScale ?? 1));
 
     const voiceGain = ctx.createGain();
     voiceGain.gain.setValueAtTime(0.0001, now);
-    voiceGain.gain.linearRampToValueAtTime(0.26, now + 0.008);
-    voiceGain.gain.exponentialRampToValueAtTime(0.09, now + 0.22);
-    voiceGain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+    voiceGain.gain.linearRampToValueAtTime(0.26 * gainScale, now + 0.008);
+    voiceGain.gain.exponentialRampToValueAtTime(0.09 * gainScale, now + 0.22);
+    voiceGain.gain.exponentialRampToValueAtTime(0.0008 * gainScale, now + duration);
 
     const bodyFilter = ctx.createBiquadFilter();
     bodyFilter.type = 'lowpass';
@@ -187,6 +210,9 @@ class GuitarAudioEngine {
     voiceGain.connect(ctx.destination);
 
     this.activeVoices.add(voiceGain);
+    this.activeOscillators.add(osc1);
+    this.activeOscillators.add(osc2);
+    this.activeOscillators.add(osc3);
 
     osc1.start(now);
     osc2.start(now);
@@ -200,8 +226,50 @@ class GuitarAudioEngine {
 
     osc1.onended = () => {
       this.activeVoices.delete(voiceGain);
+      this.activeOscillators.delete(osc1);
+      this.activeOscillators.delete(osc2);
+      this.activeOscillators.delete(osc3);
       voiceGain.disconnect();
     };
+  }
+
+  public strum(
+    freqs: readonly number[],
+    options?: {
+      readonly speed?: 'slow' | 'medium' | 'fast';
+      readonly direction?: 'down' | 'up';
+      readonly duration?: number;
+      readonly gainMultiplier?: number;
+      readonly startTime?: number;
+    },
+  ): void {
+    if (freqs.length === 0) return;
+    const speed = options?.speed ?? 'medium';
+    const staggerSec = speed === 'slow' ? 0.048 : speed === 'fast' ? 0.014 : 0.026;
+    const duration = options?.duration ?? 1.8;
+    const ordered = options?.direction === 'up' ? [...freqs].reverse() : freqs;
+    const baseGain = 0.65 / Math.sqrt(Math.max(1, ordered.length) / 2);
+    const gainScale = baseGain * (options?.gainMultiplier ?? 1);
+
+    ordered.forEach((freq, idx) => {
+      this.pluck(freq, duration, {
+        delaySec: idx * staggerSec,
+        gainScale,
+        startTime: options?.startTime,
+      });
+    });
+  }
+
+  public arpeggiate(
+    freqs: readonly number[],
+    options?: { readonly stepSec?: number; readonly duration?: number },
+  ): void {
+    if (freqs.length === 0) return;
+    const stepSec = options?.stepSec ?? 0.14;
+    const duration = options?.duration ?? 1.35;
+    freqs.forEach((freq, idx) => {
+      this.pluck(freq, duration, { delaySec: idx * stepSec, gainScale: 0.85 });
+    });
   }
 
   public playWrongCue(): void {
