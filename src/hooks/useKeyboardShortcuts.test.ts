@@ -94,6 +94,32 @@ describe('useKeyboardShortcuts', () => {
     expect(dialogOpen.onNextQuiz).not.toHaveBeenCalled();
   });
 
+  it('allows Enter and Space to activate focused buttons in Notes Practice when answered', () => {
+    const handlers = setup('notes', false, 'practice', 'practice', true);
+    const button = document.createElement('button');
+    document.body.appendChild(button);
+
+    const enterEvent = new KeyboardEvent('keydown', {
+      code: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    button.dispatchEvent(enterEvent);
+    expect(enterEvent.defaultPrevented).toBe(false);
+    expect(handlers.onNextQuiz).not.toHaveBeenCalled();
+
+    const spaceEvent = new KeyboardEvent('keydown', {
+      code: 'Space',
+      bubbles: true,
+      cancelable: true,
+    });
+    button.dispatchEvent(spaceEvent);
+    expect(spaceEvent.defaultPrevented).toBe(false);
+    expect(handlers.onNextQuiz).not.toHaveBeenCalled();
+
+    button.remove();
+  });
+
   it('binds Space, ArrowRight, ArrowLeft for position playback and M for metronome on Scales Learn', () => {
     const activeHandlers = setup('scales', false, 'learn');
 

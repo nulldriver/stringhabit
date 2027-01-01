@@ -99,8 +99,7 @@ export function useKeyboardShortcuts({
           }
         } else if (testAnswered) {
           if (
-            (e.code === 'Space' && !isButtonFocused) ||
-            e.code === 'Enter' ||
+            ((e.code === 'Space' || e.code === 'Enter') && !isButtonFocused) ||
             e.code === 'ArrowRight'
           ) {
             e.preventDefault();
