@@ -14,7 +14,7 @@ Pick the stage from state: if `package.json` on up-to-date `origin/main` already
 
 ## Ground rules
 
-- **`gh` auth:** always run `op plugin run -- gh ...` (never bare `gh`, never `gh auth login`), outside the sandbox.
+- **`gh` auth:** run `gh ...` directly (it authenticates from the macOS Keychain, no 1Password required), outside the sandbox. If `gh auth status` fails, stop and ask the user to run `gh auth login`.
 - This repo uses Git's SHA-256 object format; don't assume 40-char SHAs.
 - Follow `AGENTS.md`: branch `chore/release-vX.Y.Z` from `main`, Conventional Commit `chore(release): vX.Y.Z`, Keep a Changelog format.
 - **Never merge the PR, never force-push, never move, re-create or delete a tag, never skip hooks or bypass failing checks.**
@@ -25,7 +25,7 @@ Pick the stage from state: if `package.json` on up-to-date `origin/main` already
 
 1. `git fetch origin --tags`. Working tree must be clean and based on up-to-date `origin/main`. Otherwise stop.
 2. `## [Unreleased]` in `CHANGELOG.md` must have entries. If empty, stop ("nothing to release").
-3. CI on the exact `origin/main` commit is green: `op plugin run -- gh run list --branch main --commit $(git rev-parse origin/main) --json name,status,conclusion`. Every run must be `completed` with `success`. If a run is still in progress, wait; if none exist or any failed, stop.
+3. CI on the exact `origin/main` commit is green: `gh run list --branch main --commit $(git rev-parse origin/main) --json name,status,conclusion`. Every run must be `completed` with `success`. If a run is still in progress, wait; if none exist or any failed, stop.
 
 ### 1b. Choose the version
 
@@ -75,11 +75,11 @@ If the push fails, report it. Don't retry with force.
 
 ### 2c. Verify (bounded, ~15 minutes, poll 30s)
 
-1. The "Create GitHub Release" run for the tag succeeds (find it with `op plugin run -- gh run list --workflow release.yml --event push --branch vX.Y.Z --json databaseId,headSha,status,conclusion`, and require `headSha` to equal `git rev-parse vX.Y.Z^{commit}`; then `op plugin run -- gh run view <id>`).
+1. The "Create GitHub Release" run for the tag succeeds (find it with `gh run list --workflow release.yml --event push --branch vX.Y.Z --json databaseId,headSha,status,conclusion`, and require `headSha` to equal `git rev-parse vX.Y.Z^{commit}`; then `gh run view <id>`).
 2. The nested Pages deploy job succeeds (production updates only for stable tags).
-3. `op plugin run -- gh release view vX.Y.Z` shows the notes from the changelog (not auto-generated).
+3. `gh release view vX.Y.Z` shows the notes from the changelog (not auto-generated).
 
-On failure, show `op plugin run -- gh run view <id> --log-failed` and stop. Suggest the fix and don't retag. Recovery options are re-running the workflow or `workflow_dispatch` with the existing tag. Ask the user first.
+On failure, show `gh run view <id> --log-failed` and stop. Suggest the fix and don't retag. Recovery options are re-running the workflow or `workflow_dispatch` with the existing tag. Ask the user first.
 
 ### 2d. Report
 
