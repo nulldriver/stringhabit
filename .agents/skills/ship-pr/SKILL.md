@@ -88,6 +88,6 @@ Post a concise summary comment on the PR (`op plugin run -- gh pr comment`) and 
 - **Needs your decision:** escalated and informative comments, with links.
 - **CI:** final check status.
 - **Changelog:** updated or intentionally skipped.
-- **Preview:** include the GitHub Pages branch preview (`/branches/<slug>/`, branch name sanitized into the slug) only if the Pages workflow ran successfully for the latest SHA. Otherwise omit this line or say no preview was deployed.
+- **Preview:** include the GitHub Pages branch preview (`/branches/<slug>/`, branch name sanitized into the slug) only if the Pages workflow's `publish` job concluded `success` (not `skipped`) for the latest SHA (check with `op plugin run -- gh pr checks <pr>`). A successful workflow isn't enough, since `publish` is skipped when deployment is disabled. Otherwise omit this line or say no preview was deployed.
 
 Then stop. The user merges.
