@@ -34,6 +34,7 @@ import {
   type ChordsSubMode,
   type FretboardInlayId,
   type FretboardWoodId,
+  type NotesSubMode,
   type PracticeMode,
   type QuizType,
   type ScaleDisplayMode,
@@ -67,6 +68,7 @@ export interface StringHabitPrefs {
   readonly fretboardInlay: FretboardInlayId;
   readonly fretboardPreset: string | null;
   readonly showFretNumbers: boolean;
+  readonly notesSubMode: NotesSubMode;
   readonly scalesSubMode: ScalesSubMode;
   readonly scalesRootPc: number;
   readonly scalesType: ScaleTypeId;
@@ -110,6 +112,7 @@ const DEFAULT_PREFS: StringHabitPrefs = {
   fretboardInlay: DEFAULT_FRETBOARD_INLAY,
   fretboardPreset: null,
   showFretNumbers: false,
+  notesSubMode: 'learn',
   scalesSubMode: 'learn',
   scalesRootPc: 9,
   scalesType: 'minor-pentatonic',
@@ -241,6 +244,7 @@ function loadPrefs(): StringHabitPrefs {
     const showFretNumbers =
       typeof saved.showFretNumbers === 'boolean' ? saved.showFretNumbers : false;
 
+    const notesSubMode: NotesSubMode = saved.notesSubMode === 'practice' ? 'practice' : 'learn';
     const scalesSubMode: ScalesSubMode = saved.scalesSubMode === 'practice' ? 'practice' : 'learn';
     const scalesRootPc =
       typeof saved.scalesRootPc === 'number' && Number.isFinite(saved.scalesRootPc)
@@ -319,6 +323,7 @@ function loadPrefs(): StringHabitPrefs {
       fretboardInlay,
       fretboardPreset,
       showFretNumbers,
+      notesSubMode,
       scalesSubMode,
       scalesRootPc,
       scalesType,

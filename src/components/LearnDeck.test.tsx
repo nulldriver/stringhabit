@@ -80,7 +80,7 @@ describe('LearnDeck', () => {
       />,
     );
 
-    const section = screen.getByLabelText('Learn Mode');
+    const section = screen.getByLabelText('Notes Learn Deck');
     expect(section.className).toContain('border-amber/55');
     expect(screen.getByRole('button', { name: /Pause/i }).getAttribute('aria-pressed')).toBe(
       'true',

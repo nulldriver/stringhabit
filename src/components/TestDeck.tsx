@@ -65,7 +65,7 @@ export const TestDeck: React.FC<TestDeckProps> = ({
   return (
     <section
       className="bg-surface dark:bg-surface flex flex-col gap-3 rounded-lg border border-white/8 px-4 py-3.5 shadow-[0_14px_40px_rgba(0,0,0,0.32)] transition-all dark:border-white/8"
-      aria-label="Test Mode"
+      aria-label="Notes Practice Deck"
     >
       {/* Band 1: Compact Prompt / Inline Feedback Arena */}
       <div

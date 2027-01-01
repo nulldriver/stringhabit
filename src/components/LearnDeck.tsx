@@ -67,7 +67,7 @@ export const LearnDeck: React.FC<LearnDeckProps> = ({
           ? 'border-amber/55 shadow-[0_14px_40px_rgba(0,0,0,0.32),0_0_32px_rgba(245,158,11,0.12)]'
           : 'border-white/8 dark:border-white/8'
       }`}
-      aria-label="Learn Mode"
+      aria-label="Notes Learn Deck"
     >
       {/* Band 1: Flash Pace & Recall Delay Pills */}
       <div className="flex flex-wrap items-center justify-between gap-3">

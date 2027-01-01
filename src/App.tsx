@@ -1,19 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppFooter } from './components/AppFooter';
 import { ChordsView } from './components/ChordsView';
-import { FilterToolbar } from './components/FilterToolbar';
-import { FretboardStage } from './components/FretboardStage';
-import { LearnDeck } from './components/LearnDeck';
 import { MetronomeView } from './components/MetronomeView';
+import { NotesView } from './components/NotesView';
 import { ScalesView } from './components/ScalesView';
 import { SettingsModal } from './components/SettingsModal';
-import { TestDeck } from './components/TestDeck';
 import { TopBar } from './components/TopBar';
 import { TunerView } from './components/TunerView';
 import {
   GUITAR_BUILD_PRESETS,
   type AppView,
   type ChordsSubMode,
+  type NotesSubMode,
   type PracticeMode,
   type ScalesSubMode,
 } from './data/presets';
@@ -52,20 +50,22 @@ function parseHashView(fallback: AppView): AppView {
   if (hash === 'practice') {
     return 'scales';
   }
+  if (hash === 'learn' || hash === 'test') {
+    return 'notes';
+  }
   if (
+    hash === 'notes' ||
     hash === 'scales' ||
     hash === 'chords' ||
-    hash === 'test' ||
     hash === 'tuner' ||
-    hash === 'metronome' ||
-    hash === 'learn'
+    hash === 'metronome'
   ) {
     return hash;
   }
   return fallback;
 }
 
-export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
+export const App: React.FC<AppProps> = ({ initialView = 'notes' }) => {
   const { prefs, updatePrefs } = usePersistentPrefs();
   const [activeView, setActiveView] = useState<AppView>(() => parseHashView(initialView));
   const [peekNotes, setPeekNotes] = useState(false);
@@ -90,6 +90,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
 
   const needleRef = useRef<HTMLDivElement | null>(null);
   const levelFillRef = useRef<HTMLDivElement | null>(null);
+  const didSyncInitialHashRef = useRef(false);
   const routineTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
   const freePracticeTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
   const chordPracticeScheduleTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
@@ -117,7 +118,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     noteFilter: prefs.noteFilter,
     accidentalStyle: prefs.accidentalStyle,
     quizType: prefs.quizType,
-    active: activeView === 'test',
+    active: activeView === 'notes' && prefs.notesSubMode === 'practice',
   });
 
   const tuner = useTuner({
@@ -463,9 +464,20 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     [prefs.freePractice, updatePrefs],
   );
 
+  const handleChangeNotesSubMode = useCallback(
+    (nextMode: NotesSubMode) => {
+      if (nextMode === prefs.notesSubMode) return;
+      if (nextMode !== 'learn' && learn.drill.isRunning) {
+        learn.stop();
+      }
+      updatePrefs({ notesSubMode: nextMode });
+    },
+    [prefs.notesSubMode, learn, updatePrefs],
+  );
+
   const handleSelectView = useCallback(
     (nextView: AppView) => {
-      if (nextView !== 'learn' && learn.drill.isRunning) {
+      if (nextView !== 'notes' && learn.drill.isRunning) {
         learn.stop();
       }
       if (nextView !== 'tuner' && tuner.isListening) {
@@ -514,19 +526,45 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     ],
   );
 
-  // Sync browser back/forward hash navigation and canonicalize legacy #/practice URLs
+  // Sync browser back/forward hash navigation and canonicalize legacy hash URLs
   useEffect(() => {
-    const rawHash = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
-    if (rawHash === 'practice') {
-      window.history.replaceState(null, '', '#/scales');
+    if (!didSyncInitialHashRef.current) {
+      didSyncInitialHashRef.current = true;
+      const rawHash = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
+      if (rawHash === 'practice') {
+        window.history.replaceState(null, '', '#/scales');
+      } else if (rawHash === 'learn') {
+        window.history.replaceState(null, '', '#/notes');
+        handleChangeNotesSubMode('learn');
+      } else if (rawHash === 'test') {
+        window.history.replaceState(null, '', '#/notes');
+        handleChangeNotesSubMode('practice');
+      }
     }
     const onHashChange = () => {
-      const next = parseHashView('learn');
-      handleSelectView(next);
+      const rawHash = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
+      if (rawHash === 'practice') {
+        window.history.replaceState(null, '', '#/scales');
+        handleSelectView('scales');
+        return;
+      }
+      if (rawHash === 'learn') {
+        window.history.replaceState(null, '', '#/notes');
+        handleChangeNotesSubMode('learn');
+        handleSelectView('notes');
+        return;
+      }
+      if (rawHash === 'test') {
+        window.history.replaceState(null, '', '#/notes');
+        handleChangeNotesSubMode('practice');
+        handleSelectView('notes');
+        return;
+      }
+      handleSelectView(parseHashView('notes'));
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [handleSelectView]);
+  }, [handleSelectView, handleChangeNotesSubMode]);
 
   const handleToggleString = useCallback(
     (stringNumber: number) => {
@@ -548,13 +586,13 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
 
   const handleFretClick = useCallback(
     (note: FretNote) => {
-      if (activeView === 'test') {
+      if (activeView === 'notes' && prefs.notesSubMode === 'practice') {
         quiz.submitFretAnswer(note.fret, note.stringNumber);
       } else {
         learn.inspectFret(note);
       }
     },
-    [activeView, learn, quiz],
+    [activeView, prefs.notesSubMode, learn, quiz],
   );
 
   const handleOpenSettings = useCallback(() => {
@@ -574,6 +612,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     activeView,
     dialogOpen: settingsOpen || routineEditorOpen || chordModalOpen,
     testAnswered: Boolean(quiz.question?.answered),
+    notesSubMode: prefs.notesSubMode,
     scalesSubMode: prefs.scalesSubMode,
     chordsSubMode: prefs.chordsSubMode,
     onToggleLearn: learn.toggleRun,
@@ -600,8 +639,6 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     onNextPracticeChord: chordPractice.nextChord,
   });
 
-  const isFretboardView = activeView === 'learn' || activeView === 'test';
-
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-6 pt-5 pb-9">
       <TopBar
@@ -615,6 +652,47 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
         onToggleSound={() => updatePrefs({ soundEnabled: !prefs.soundEnabled })}
         onOpenSettings={handleOpenSettings}
       />
+
+      {activeView === 'notes' && (
+        <main>
+          <NotesView
+            subMode={prefs.notesSubMode}
+            selectedStrings={prefs.selectedStrings}
+            noteFilter={prefs.noteFilter}
+            accidentalStyle={prefs.accidentalStyle}
+            fretboardWood={prefs.fretboardWood}
+            fretboardInlay={prefs.fretboardInlay}
+            showFretNumbers={prefs.showFretNumbers}
+            peekNotes={peekNotes}
+            learnDrill={learn.drill}
+            flashDurationMs={prefs.flashDurationMs}
+            recallMs={prefs.recallMs}
+            quizType={prefs.quizType}
+            quizQuestion={quiz.question}
+            quizStats={quiz.stats}
+            quizPluckedStringNumber={quiz.pluckedStringNumber}
+            quizPluckSeq={quiz.pluckSeq}
+            onChangeSubMode={handleChangeNotesSubMode}
+            onToggleString={handleToggleString}
+            onSelectAllStrings={handleSelectAllStrings}
+            onTogglePeek={() => setPeekNotes((prev) => !prev)}
+            onToggleShowFretNumbers={() => updatePrefs({ showFretNumbers: !prefs.showFretNumbers })}
+            onFretClick={handleFretClick}
+            onChangeNoteFilter={(noteFilter) => updatePrefs({ noteFilter })}
+            onChangeAccidental={(accidentalStyle) => updatePrefs({ accidentalStyle })}
+            onToggleLearnRun={learn.toggleRun}
+            onStepLearnNext={learn.stepNext}
+            onChangeFlashPace={(flashDurationMs) => updatePrefs({ flashDurationMs })}
+            onChangeRecallDelay={(recallMs) => updatePrefs({ recallMs })}
+            onChangeQuizType={(quizType) => updatePrefs({ quizType })}
+            onResetStats={quiz.resetStats}
+            onSubmitNote={quiz.submitNoteAnswer}
+            onSubmitFret={(fret) => quiz.submitFretAnswer(fret)}
+            onReplayTone={quiz.replayTone}
+            onNextQuestion={quiz.nextQuestion}
+          />
+        </main>
+      )}
 
       {activeView === 'chords' && (
         <main>
@@ -797,72 +875,6 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             onInspectRoutineFret={practiceRoutine.inspectFret}
             onRoutineEditorOpenChange={setRoutineEditorOpen}
           />
-        </main>
-      )}
-
-      {isFretboardView && (
-        <main className="flex flex-col gap-3">
-          <FretboardStage
-            mode={activeView}
-            selectedStrings={prefs.selectedStrings}
-            noteFilter={prefs.noteFilter}
-            accidentalStyle={prefs.accidentalStyle}
-            fretboardWood={prefs.fretboardWood}
-            fretboardInlay={prefs.fretboardInlay}
-            showFretNumbers={prefs.showFretNumbers}
-            peekNotes={peekNotes}
-            learnRunning={learn.drill.isRunning}
-            learnPhase={learn.drill.phase}
-            learnActiveNote={learn.drill.activeNote}
-            quizQuestion={quiz.question}
-            pluckedStringNumber={
-              activeView === 'test' ? quiz.pluckedStringNumber : learn.drill.pluckedStringNumber
-            }
-            pluckSeq={activeView === 'test' ? quiz.pluckSeq : learn.drill.pluckSeq}
-            onToggleString={handleToggleString}
-            onSelectAllStrings={handleSelectAllStrings}
-            onTogglePeek={() => setPeekNotes((prev) => !prev)}
-            onToggleShowFretNumbers={() => updatePrefs({ showFretNumbers: !prefs.showFretNumbers })}
-            onFretClick={handleFretClick}
-          />
-
-          <FilterToolbar
-            mode={activeView}
-            noteFilter={prefs.noteFilter}
-            accidentalStyle={prefs.accidentalStyle}
-            learnRound={learn.drill.round}
-            learnIndexInRound={learn.drill.indexInRound}
-            learnTotalInRound={learn.drill.totalInRound}
-            quizType={prefs.quizType}
-            quizStats={quiz.stats}
-            onChangeNoteFilter={(noteFilter) => updatePrefs({ noteFilter })}
-            onChangeAccidental={(accidentalStyle) => updatePrefs({ accidentalStyle })}
-            onChangeQuizType={(quizType) => updatePrefs({ quizType })}
-            onResetStats={quiz.resetStats}
-          />
-
-          {activeView === 'learn' ? (
-            <LearnDeck
-              drill={learn.drill}
-              accidentalStyle={prefs.accidentalStyle}
-              flashDurationMs={prefs.flashDurationMs}
-              recallMs={prefs.recallMs}
-              onToggleRun={learn.toggleRun}
-              onStepNext={learn.stepNext}
-              onChangeFlashPace={(flashDurationMs) => updatePrefs({ flashDurationMs })}
-              onChangeRecallDelay={(recallMs) => updatePrefs({ recallMs })}
-            />
-          ) : (
-            <TestDeck
-              question={quiz.question}
-              noteFilter={prefs.noteFilter}
-              accidentalStyle={prefs.accidentalStyle}
-              onSubmitNote={quiz.submitNoteAnswer}
-              onSubmitFret={(fret) => quiz.submitFretAnswer(fret)}
-              onReplayTone={quiz.replayTone}
-              onNextQuestion={quiz.nextQuestion}
-            />
-          )}
         </main>
       )}
 

@@ -34,6 +34,7 @@ describe('TestDeck', () => {
       />,
     );
 
+    expect(screen.getByLabelText('Notes Practice Deck')).toBeTruthy();
     expect(screen.queryByText('Score')).toBeNull();
     expect(screen.queryByRole('status')).toBeNull();
     const heading = screen.getByRole('heading', { name: /What note is on the 6th String/ });

@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
-import type { AppView, ChordsSubMode, ScalesSubMode } from '../data/presets';
+import type { AppView, ChordsSubMode, NotesSubMode, ScalesSubMode } from '../data/presets';
 
 interface UseKeyboardShortcutsParams {
   readonly activeView: AppView;
   readonly dialogOpen: boolean;
   readonly testAnswered: boolean;
+  readonly notesSubMode?: NotesSubMode;
   readonly scalesSubMode?: ScalesSubMode;
   readonly chordsSubMode?: ChordsSubMode;
   readonly onToggleLearn: () => void;
@@ -30,6 +31,7 @@ export function useKeyboardShortcuts({
   activeView,
   dialogOpen,
   testAnswered,
+  notesSubMode = 'learn',
   scalesSubMode = 'learn',
   chordsSubMode = 'learn',
   onToggleLearn,
@@ -84,24 +86,26 @@ export function useKeyboardShortcuts({
       const isButtonFocused =
         tag === 'BUTTON' || (target instanceof Element && target.getAttribute('role') === 'button');
 
-      if (activeView === 'learn') {
-        if (e.code === 'Space' && !isButtonFocused) {
-          e.preventDefault();
-          if (!e.repeat) {
-            onToggleLearn();
+      if (activeView === 'notes') {
+        if (notesSubMode === 'learn') {
+          if (e.code === 'Space' && !isButtonFocused) {
+            e.preventDefault();
+            if (!e.repeat) {
+              onToggleLearn();
+            }
+          } else if (e.code === 'ArrowRight') {
+            e.preventDefault();
+            onStepLearn();
           }
-        } else if (e.code === 'ArrowRight') {
-          e.preventDefault();
-          onStepLearn();
-        }
-      } else if (activeView === 'test' && testAnswered) {
-        if (
-          (e.code === 'Space' && !isButtonFocused) ||
-          e.code === 'Enter' ||
-          e.code === 'ArrowRight'
-        ) {
-          e.preventDefault();
-          onNextQuiz();
+        } else if (testAnswered) {
+          if (
+            (e.code === 'Space' && !isButtonFocused) ||
+            e.code === 'Enter' ||
+            e.code === 'ArrowRight'
+          ) {
+            e.preventDefault();
+            onNextQuiz();
+          }
         }
       } else if (activeView === 'scales') {
         if (scalesSubMode === 'learn') {
@@ -168,6 +172,7 @@ export function useKeyboardShortcuts({
     activeView,
     dialogOpen,
     testAnswered,
+    notesSubMode,
     scalesSubMode,
     chordsSubMode,
     onToggleLearn,

@@ -8,7 +8,8 @@ import {
   type TunerStringTarget,
 } from '../engine/theory';
 
-export type AppView = 'scales' | 'chords' | 'learn' | 'test' | 'tuner' | 'metronome';
+export type AppView = 'notes' | 'scales' | 'chords' | 'tuner' | 'metronome';
+export type NotesSubMode = 'learn' | 'practice';
 export type ScalesSubMode = 'learn' | 'practice';
 export type ScaleDisplayMode = 'notes' | 'intervals' | 'fingers';
 export type ScalePlaySpeed = 'slow' | 'medium' | 'fast';
@@ -219,6 +220,12 @@ export interface AppTabItem {
 
 export const APP_TABS: readonly AppTabItem[] = [
   {
+    id: 'notes',
+    label: 'Notes',
+    dotClass: 'bg-amber shadow-[0_0_8px_var(--color-amber)]',
+    brandTag: 'Frets 0–12',
+  },
+  {
     id: 'scales',
     label: 'Scales',
     dotClass: 'bg-coral shadow-[0_0_8px_var(--color-coral)]',
@@ -229,18 +236,6 @@ export const APP_TABS: readonly AppTabItem[] = [
     label: 'Chords',
     dotClass: 'bg-teal shadow-[0_0_8px_var(--color-teal)]',
     brandTag: 'Chords',
-  },
-  {
-    id: 'learn',
-    label: 'Learn',
-    dotClass: 'bg-amber shadow-[0_0_8px_var(--color-amber)]',
-    brandTag: 'Frets 0–12',
-  },
-  {
-    id: 'test',
-    label: 'Test',
-    dotClass: 'bg-cyan shadow-[0_0_8px_var(--color-cyan)]',
-    brandTag: 'Frets 0–12',
   },
   {
     id: 'tuner',
@@ -275,6 +270,14 @@ export const RECALL_DELAY_PRESETS: readonly DurationPreset[] = [
   { shortLabel: '1.5s', ms: 1500, readout: '1.5s' },
   { shortLabel: '2.5s', ms: 2500, readout: '2.5s' },
   { shortLabel: '4s', ms: 4000, readout: '4.0s' },
+];
+
+export const NOTES_SUBMODE_OPTIONS: readonly {
+  readonly value: NotesSubMode;
+  readonly label: string;
+}[] = [
+  { value: 'learn', label: 'Learn' },
+  { value: 'practice', label: 'Practice' },
 ];
 
 export const SCALES_SUBMODE_OPTIONS: readonly {
@@ -529,24 +532,16 @@ export interface QuickGuideItem {
 
 export const QUICK_GUIDE_ITEMS: readonly QuickGuideItem[] = [
   {
+    title: 'Notes Mode',
+    body: 'Click string badges (1–6) or All 6 directly on the fretboard to focus your strings, then use Learn to drill random notes (Space) with optional Recall Delay — or switch to Practice for Fret → Note, Note → Fret, or Mixed quizzes with instant visual and audio feedback.',
+  },
+  {
     title: 'Scales Mode',
     body: 'Open Scales to Learn 5 neck positions across 8 scales with vertical diagrams, formula auditioning, and full-neck overlays — or switch to Practice for free scale/warmup drills and multi-tempo saved routines like Morning Warmup.',
   },
   {
     title: 'Chords Mode',
     body: 'Explore open and movable CAGED chord voicings with vertical chord diagrams, chord formula auditioning, Strum/Arpeggio audio, and metronome-synced chord switching drills with look-ahead previews and tempo ramping.',
-  },
-  {
-    title: 'Select Strings',
-    body: 'Click string badges (1–6) directly on the fretboard to focus on a single string or practice several together, or click All 6.',
-  },
-  {
-    title: 'Learn Mode',
-    body: 'Press Start Flash (or Space) to drill random notes across your selection. Use Recall Delay to quiz yourself before each note name reveals.',
-  },
-  {
-    title: 'Test Mode',
-    body: 'Switch to Test for Fret → Note, Note → Fret, or Mixed quizzes with instant visual and audio feedback.',
   },
   {
     title: 'Tuner & Metronome',

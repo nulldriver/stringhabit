@@ -1,17 +1,20 @@
 import React from 'react';
 import {
   ACCIDENTAL_OPTIONS,
+  NOTES_SUBMODE_OPTIONS,
   NOTE_FILTER_OPTIONS,
   QUIZ_TYPE_OPTIONS,
+  type NotesSubMode,
   type QuizType,
 } from '../data/presets';
 import type { AccidentalStyle, NoteFilter } from '../engine/theory';
 import type { QuizStats } from '../hooks/useQuiz';
 
 export interface FilterToolbarProps {
-  readonly mode: 'learn' | 'test';
+  readonly subMode: NotesSubMode;
   readonly noteFilter: NoteFilter;
   readonly accidentalStyle: AccidentalStyle;
+  readonly onChangeSubMode: (mode: NotesSubMode) => void;
   readonly onChangeNoteFilter: (filter: NoteFilter) => void;
   readonly onChangeAccidental: (style: AccidentalStyle) => void;
   readonly learnRound?: number;
@@ -24,9 +27,10 @@ export interface FilterToolbarProps {
 }
 
 export const FilterToolbar: React.FC<FilterToolbarProps> = ({
-  mode,
+  subMode,
   noteFilter,
   accidentalStyle,
+  onChangeSubMode,
   onChangeNoteFilter,
   onChangeAccidental,
   learnRound = 1,
@@ -45,10 +49,37 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   return (
     <section
       className="bg-surface dark:bg-surface relative flex flex-wrap items-center justify-between gap-2.5 rounded-md border border-white/8 px-3.5 py-2 dark:border-white/8"
-      aria-label={mode === 'test' ? 'Test Controls' : 'Learn Controls'}
+      aria-label="Notes Controls"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-        {mode === 'test' && quizType && onChangeQuizType && (
+        <div
+          className="bg-recessed inline-flex shrink-0 gap-0.5 rounded-sm border border-white/8 p-[3px]"
+          role="group"
+          aria-label="Notes Sub-Mode"
+        >
+          {NOTES_SUBMODE_OPTIONS.map((opt) => {
+            const active = subMode === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onChangeSubMode(opt.value)}
+                className={`rounded-[6px] px-2.5 py-1 text-[0.76rem] font-semibold whitespace-nowrap transition-all ${
+                  active
+                    ? 'bg-amber text-canvas shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
+                    : 'text-ink-secondary hover:text-ink-primary bg-transparent'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <span className="hidden h-5 w-px shrink-0 bg-white/10 lg:block" aria-hidden="true" />
+
+        {subMode === 'practice' && quizType && onChangeQuizType && (
           <>
             <div
               className="bg-recessed dark:bg-recessed inline-flex shrink-0 gap-0.5 rounded-sm border border-white/8 p-[3px] dark:border-white/8"
@@ -132,7 +163,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
       </div>
 
       <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
-        {mode === 'learn' ? (
+        {subMode === 'learn' ? (
           <span className="bg-recessed text-ink-secondary dark:bg-recessed dark:text-ink-secondary rounded-sm border border-white/8 px-2.5 py-1 font-mono text-[0.74rem] font-semibold whitespace-nowrap dark:border-white/8">
             Round {learnRound} · {learnIndexInRound} / {learnTotalInRound}
           </span>

@@ -4,6 +4,7 @@ import {
   FRET_NUMBERS,
   type FretboardInlayId,
   type FretboardWoodId,
+  type NotesSubMode,
 } from '../data/presets';
 import {
   INLAY_SINGLE_FRETS,
@@ -23,7 +24,7 @@ import type { QuizQuestion } from '../hooks/useQuiz';
 import { FretboardInlay } from './FretboardInlay';
 
 export interface FretboardStageProps {
-  readonly mode: 'learn' | 'test';
+  readonly mode: NotesSubMode;
   readonly selectedStrings: readonly number[];
   readonly noteFilter: NoteFilter;
   readonly accidentalStyle: AccidentalStyle;

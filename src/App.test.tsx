@@ -2,6 +2,16 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
 
+function openNotesPractice() {
+  const subModeGroup = screen.getByRole('group', { name: 'Notes Sub-Mode' });
+  fireEvent.click(within(subModeGroup).getByRole('button', { name: 'Practice' }));
+}
+
+function openNotesLearn() {
+  const subModeGroup = screen.getByRole('group', { name: 'Notes Sub-Mode' });
+  fireEvent.click(within(subModeGroup).getByRole('button', { name: 'Learn' }));
+}
+
 function openScalesPractice() {
   const subModeGroup = screen.getByRole('group', { name: 'Scales Sub-Mode' });
   fireEvent.click(within(subModeGroup).getByRole('button', { name: 'Practice' }));
@@ -74,7 +84,7 @@ describe('App Scales Practice defaults', () => {
   });
 });
 
-describe('Fretboard-first layout and Show Fret Numbers across Scales, Chords, Learn, and Test', () => {
+describe('Fretboard-first layout and Show Fret Numbers across Notes, Scales, and Chords', () => {
   beforeEach(() => {
     localStorage.clear();
     window.location.hash = '';
@@ -87,12 +97,16 @@ describe('Fretboard-first layout and Show Fret Numbers across Scales, Chords, Le
     };
   });
 
-  it('orders Fretboard → Toolbar → Deck on Learn and Test', () => {
-    render(<App initialView="learn" />);
+  it('defaults to Notes as the first tab and orders Fretboard → Toolbar → Deck on Notes Learn and Practice', () => {
+    render(<App />);
+
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs[0].textContent).toBe('Notes');
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
 
     const learnBoard = screen.getByLabelText('6-String Guitar Fretboard');
-    const learnToolbar = screen.getByLabelText('Learn Controls');
-    const learnDeck = screen.getByLabelText('Learn Mode');
+    const learnToolbar = screen.getByLabelText('Notes Controls');
+    const learnDeck = screen.getByLabelText('Notes Learn Deck');
 
     expect(
       learnBoard.compareDocumentPosition(learnToolbar) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -101,21 +115,43 @@ describe('Fretboard-first layout and Show Fret Numbers across Scales, Chords, Le
       learnToolbar.compareDocumentPosition(learnDeck) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Test' }));
+    openNotesPractice();
 
-    const testBoard = screen.getByLabelText('6-String Guitar Fretboard');
-    const testToolbar = screen.getByLabelText('Test Controls');
-    const testDeck = screen.getByLabelText('Test Mode');
+    const practiceBoard = screen.getByLabelText('6-String Guitar Fretboard');
+    const practiceToolbar = screen.getByLabelText('Notes Controls');
+    const practiceDeck = screen.getByLabelText('Notes Practice Deck');
 
     expect(
-      testBoard.compareDocumentPosition(testToolbar) & Node.DOCUMENT_POSITION_FOLLOWING,
+      practiceBoard.compareDocumentPosition(practiceToolbar) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      testToolbar.compareDocumentPosition(testDeck) & Node.DOCUMENT_POSITION_FOLLOWING,
+      practiceToolbar.compareDocumentPosition(practiceDeck) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+
+    expect(screen.queryByRole('button', { name: /Peek Notes/i })).toBeNull();
+    openNotesLearn();
+    expect(screen.getByLabelText('Notes Learn Deck')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Peek Notes' })).toBeTruthy();
   });
 
-  it('hides fret numbers by default, renders Show Fret Numbers next to Peek Notes in Scales Practice/Learn, hides Peek Notes in Test, and persists', () => {
+  it('redirects legacy #/learn and #/test hashes to #/notes with the matching sub-mode', () => {
+    window.location.hash = '#/learn';
+    const learnMount = render(<App />);
+
+    expect(window.location.hash).toBe('#/notes');
+    expect(screen.getByRole('tab', { name: 'Notes' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByLabelText('Notes Learn Deck')).toBeTruthy();
+    learnMount.unmount();
+
+    window.location.hash = '#/test';
+    render(<App />);
+
+    expect(window.location.hash).toBe('#/notes');
+    expect(screen.getByRole('tab', { name: 'Notes' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByLabelText('Notes Practice Deck')).toBeTruthy();
+  });
+
+  it('hides fret numbers by default, renders Show Fret Numbers next to Peek Notes in Scales Practice and Notes Learn, hides Peek Notes in Notes Practice, and persists', () => {
     render(<App initialView="scales" />);
     openScalesPractice();
 
@@ -136,8 +172,8 @@ describe('Fretboard-first layout and Show Fret Numbers across Scales, Chords, Le
     };
     expect(saved.showFretNumbers).toBe(true);
 
-    // Switch to Learn: remains toggled on and fret numbers are visible
-    fireEvent.click(screen.getByRole('tab', { name: 'Learn' }));
+    // Switch to Notes (Learn sub-mode): remains toggled on and fret numbers are visible
+    fireEvent.click(screen.getByRole('tab', { name: 'Notes' }));
     const learnBoard = screen.getByLabelText('6-String Guitar Fretboard');
     const learnPeek = screen.getByRole('button', { name: 'Peek Notes' });
     const learnShow = screen.getByRole('button', {
@@ -150,26 +186,30 @@ describe('Fretboard-first layout and Show Fret Numbers across Scales, Chords, Le
     expect(learnShow.getAttribute('aria-pressed')).toBe('true');
     expect(learnBoard.querySelector('.fret-grid-template')?.textContent).toContain('12');
 
-    // Switch to Test: Peek Notes is hidden, Show Fret Numbers stays enabled
-    fireEvent.click(screen.getByRole('tab', { name: 'Test' }));
-    const testBoard = screen.getByLabelText('6-String Guitar Fretboard');
+    // Switch to Notes Practice: Peek Notes is hidden, Show Fret Numbers stays enabled
+    openNotesPractice();
+    const notesPracticeBoard = screen.getByLabelText('6-String Guitar Fretboard');
     expect(screen.queryByRole('button', { name: /Peek Notes/i })).toBeNull();
-    const testShow = screen.getByRole('button', { name: 'Show Fret Numbers' }) as HTMLButtonElement;
-    expect(testShow.disabled).toBe(false);
-    expect(testShow.getAttribute('aria-pressed')).toBe('true');
-    expect(testBoard.querySelector('.fret-grid-template')?.textContent).toContain('12');
+    const practiceShowBtn = screen.getByRole('button', {
+      name: 'Show Fret Numbers',
+    }) as HTMLButtonElement;
+    expect(practiceShowBtn.disabled).toBe(false);
+    expect(practiceShowBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(notesPracticeBoard.querySelector('.fret-grid-template')?.textContent).toContain('12');
 
-    // Toggling off in Test hides fret numbers again
-    fireEvent.click(testShow);
-    expect(testShow.getAttribute('aria-pressed')).toBe('false');
-    expect(testBoard.querySelector('.fret-grid-template')?.textContent).not.toContain('12');
+    // Toggling off in Notes Practice hides fret numbers again
+    fireEvent.click(practiceShowBtn);
+    expect(practiceShowBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(notesPracticeBoard.querySelector('.fret-grid-template')?.textContent).not.toContain(
+      '12',
+    );
     const savedAfter = JSON.parse(localStorage.getItem('stringhabit_prefs_v1')!) as {
       showFretNumbers: boolean;
     };
     expect(savedAfter.showFretNumbers).toBe(false);
   });
 
-  it('applies Guitar Presets and custom inlays from Settings across Scales, Learn, and Test', () => {
+  it('applies Guitar Presets and custom inlays from Settings across Scales and Notes', () => {
     render(<App initialView="scales" />);
     openScalesPractice();
 
@@ -198,19 +238,19 @@ describe('Fretboard-first layout and Show Fret Numbers across Scales, Chords, Le
     expect(saved.fretboardWood).toBe('ebony');
     expect(saved.fretboardInlay).toBe('sharkfins');
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Learn' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Notes' }));
     const learnBoard = screen.getByLabelText('6-String Guitar Fretboard');
     expect(learnBoard.querySelector('.fretboard-wood')?.getAttribute('data-inlay')).toBe(
       'sharkfins',
     );
     expect(learnBoard.querySelectorAll('.inlay-sharkfin')).toHaveLength(5);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Test' }));
-    const testBoard = screen.getByLabelText('6-String Guitar Fretboard');
-    expect(testBoard.querySelector('.fretboard-wood')?.getAttribute('data-inlay')).toBe(
+    openNotesPractice();
+    const notesPracticeBoard = screen.getByLabelText('6-String Guitar Fretboard');
+    expect(notesPracticeBoard.querySelector('.fretboard-wood')?.getAttribute('data-inlay')).toBe(
       'sharkfins',
     );
-    expect(testBoard.querySelectorAll('.inlay-sharkfin')).toHaveLength(5);
+    expect(notesPracticeBoard.querySelectorAll('.inlay-sharkfin')).toHaveLength(5);
   });
 
   it('preserves the chosen preset identity when reopening Settings', () => {
