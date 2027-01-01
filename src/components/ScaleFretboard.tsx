@@ -180,8 +180,13 @@ export const ScaleFretboard: React.FC<ScaleFretboardProps> = ({
       ].filter(Boolean) as string[];
       puckText = getPuckLabel(previewNote);
     } else if (posNote) {
-      const variant = posNote.isRoot ? 'chord-root' : fret === 0 ? 'chord-open' : 'chord-tone';
-      puckClasses = ['note-puck', 'visible', variant];
+      const puckVariants =
+        fret === 0
+          ? posNote.isRoot
+            ? ['chord-open', 'chord-root']
+            : ['chord-open']
+          : [posNote.isRoot ? 'chord-root' : 'chord-tone'];
+      puckClasses = ['note-puck', 'visible', ...puckVariants];
       puckText = getPuckLabel(posNote);
     }
 
