@@ -25,10 +25,10 @@ Single-confirmation release flow. Pushing a `v*.*.*` tag triggers `.github/workf
 2. Capture an immutable commit SHA: `MAIN_SHA=$(git rev-parse origin/main)`.
 3. Read `package.json` and `CHANGELOG.md` from `$MAIN_SHA` (`git show "$MAIN_SHA:package.json"` and `git show "$MAIN_SHA:CHANGELOG.md"`).
 4. Verify CI on the exact `$MAIN_SHA` commit:
-   `gh run list --branch main --commit "$MAIN_SHA" --json name,status,conclusion`
-   Every run must be `completed` with `success`. If a run is still in progress or queued (or none have appeared yet within the ~15-minute window), poll every 30s until complete; stop on any non-success conclusion or timeout.
+   `gh run list --workflow ci.yml --branch main --commit "$MAIN_SHA" --json name,status,conclusion`
+   Wait for at least one `ci.yml` run to appear (polling every 30s within the ~15-minute window), and require every run to be `completed` with `success`. Stop on any non-success conclusion or timeout.
 5. Pick the path from `$MAIN_SHA` state:
-   - **Publish-only resume path:** `package.json` at `$MAIN_SHA` has version `X.Y.Z`, `CHANGELOG.md` at `$MAIN_SHA` has a matching non-empty `## [X.Y.Z]` section, and `vX.Y.Z` does not exist locally (`git tag -l vX.Y.Z`) or remotely (`git ls-remote --tags origin refs/tags/vX.Y.Z`). Use `ask_question` showing the tag, commit (`git log -1 --oneline "$MAIN_SHA"`), and release notes, and warn that this deploys to production. On explicit yes, set `RELEASE_SHA="$MAIN_SHA"` and jump to Step 4 (**Tag & Publish**).
+   - **Publish-only resume path:** `package.json` at `$MAIN_SHA` has version `X.Y.Z`, `CHANGELOG.md` at `$MAIN_SHA` has a matching non-empty `## [X.Y.Z]` section, `vX.Y.Z` does not exist locally (`git tag -l vX.Y.Z`) or remotely (`git ls-remote --tags origin refs/tags/vX.Y.Z`), **and** `## [Unreleased]` at `$MAIN_SHA` is empty. (If `vX.Y.Z` is untagged **and** `## [Unreleased]` already has entries, stop and report so stale notes are never tagged and versions aren't silently double-bumped.) Use `ask_question` showing the tag, commit (`git log -1 --oneline "$MAIN_SHA"`), and release notes, and warn that this deploys to production. On explicit yes, set `RELEASE_SHA="$MAIN_SHA"` and jump to Step 4 (**Tag & Publish**).
    - **Full release path:** otherwise, `## [Unreleased]` in `CHANGELOG.md` at `$MAIN_SHA` must have entries. If empty, stop ("nothing to release").
 
 ## Step 1 — Choose version & single upfront confirmation
@@ -50,8 +50,9 @@ Use `ask_question` (recommended option first, alternate bumps, and a Cancel opti
 ## Step 2 — Prepare or reuse release PR
 
 1. Check for an existing open PR **before** creating or pushing the branch:
-   `gh pr list --head chore/release-vX.Y.Z --state open --json number,url,headRefOid`
-   - If an open PR already exists, **do not** recreate the branch or rewrite its history. Record its number/URL and jump straight to Step 3 to validate its diff content and resume its checks.
+   `gh pr list --base main --head chore/release-vX.Y.Z --state open --json number,url,headRefOid,headRefName,baseRefName,isCrossRepository,headRepositoryOwner`
+   - Filter to same-repository PRs targeting `main` (`isCrossRepository == false`, `headRepositoryOwner.login == "nulldriver"`, `baseRefName == "main"`, `headRefName == "chore/release-vX.Y.Z"`). Stop if any cross-repository/fork PR or more than one matching PR exists.
+   - If a unique matching open PR exists, **do not** recreate the branch or rewrite its history. Record its number/URL and jump straight to Step 3 to validate its diff content and resume its checks.
 2. Otherwise, create the branch from the captured immutable `$MAIN_SHA`:
    `git switch -c chore/release-vX.Y.Z "$MAIN_SHA"`
    (If a local `chore/release-vX.Y.Z` branch already exists with no open PR, stop and ask before deleting or reusing it.)
@@ -75,14 +76,17 @@ Use `ask_question` (recommended option first, alternate bumps, and a Cancel opti
    - `package-lock.json` changes **only** its top-level `"version"` and `packages[""].version` fields to `X.Y.Z`.
    - `CHANGELOG.md` moves **only** the confirmed `[Unreleased]` entries under `## [X.Y.Z] - YYYY-MM-DD` and updates only the bottom comparison links.
    - Stop immediately if any unexpected diff hunk is present.
-4. Re-verify `gh pr view <pr> --json headRefOid --jq .headRefOid` still equals `$PR_HEAD_SHA`, then squash-merge **without** `--delete-branch`:
-   `gh pr merge <pr> --squash --admin --match-head-commit "$PR_HEAD_SHA"`
-   (`--admin` bypasses review approval on `Protect main`; the explicit check in step 2 and `--match-head-commit` guarantee `CI/verify` passed on this exact SHA.)
-5. Clean up only the remote release branch if it still exists:
+4. Re-verify:
+   - `gh pr view <pr> --json headRefOid,headRefName,baseRefName,isCrossRepository,headRepositoryOwner` still matches `headRefOid == $PR_HEAD_SHA`, `headRefName == "chore/release-vX.Y.Z"`, `baseRefName == "main"`, `isCrossRepository == false`, and `headRepositoryOwner.login == "nulldriver"`.
+   - Fetch `origin` (`git fetch origin main`) and confirm `git rev-parse origin/main` still equals `$MAIN_SHA` (stop if `main` advanced so unconfirmed changes are never included in the squash commit).
+   - Then squash-merge **without** `--delete-branch`:
+     `gh pr merge <pr> --squash --admin --match-head-commit "$PR_HEAD_SHA"`
+     (`--admin` bypasses review approval on `Protect main`; the explicit check in step 2 and `--match-head-commit` guarantee `CI/verify` passed on this exact SHA.)
+5. Clean up only the same-repository remote release branch if it still exists:
    `git ls-remote --exit-code --heads origin refs/heads/chore/release-vX.Y.Z >/dev/null 2>&1 && git push origin --delete chore/release-vX.Y.Z || true`
 6. Capture the immutable merge commit SHA from the merged PR:
    `RELEASE_SHA=$(gh pr view <pr> --json mergeCommit --jq .mergeCommit.oid)`
-   Run `git fetch origin --tags` so `$RELEASE_SHA` is available locally.
+   Run `git fetch origin --tags` so `$RELEASE_SHA` is available locally, and verify its parent equals `$MAIN_SHA` (`test "$(git rev-parse "${RELEASE_SHA}^")" = "$MAIN_SHA"`). Stop without tagging if the parent does not match.
 7. Poll `gh run list --workflow ci.yml --branch main --commit "$RELEASE_SHA" --json databaseId,name,status,conclusion` (30s intervals via `schedule`, bounded ~15 minutes). Wait for the `ci.yml` run to appear asynchronously after merge and reach `status == "completed"`. Require `conclusion == "success"`. If it fails or times out, stop without tagging.
 
 ## Step 4 — Tag & Publish
